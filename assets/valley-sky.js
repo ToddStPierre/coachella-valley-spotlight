@@ -92,7 +92,7 @@
     hero.style.setProperty("--sun-y", y.toFixed(1) + "%");
     hero.classList.toggle("is-moon", isMoon);
     nowLine(now);
-    if (!cta.done) pickCta(hour, phase);
+    if (cta && !cta.done) pickCta(hour, phase);
   }
 
   // ---------- live "now" line ----------
