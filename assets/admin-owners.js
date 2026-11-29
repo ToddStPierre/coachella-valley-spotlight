@@ -49,6 +49,12 @@
     }).catch(function () {});
   }
   var msg = function (t) { status.textContent = t; };
+  // The tracker emails the owner on approval (2026-11-28) and says whether it went out.
+  function approvedMsg(d) {
+    return d.emailed ? "Approved. The \u201cYou\u2019re approved\u201d email went to " + d.emailTo + " (you\u2019re BCC\u2019d). They sign in at coachellavalleyspotlight.com/account to manage it."
+      : d.emailTo ? "Approved, but the email to " + d.emailTo + " didn\u2019t send. Email them yourself: sign in at coachellavalleyspotlight.com/account with that address."
+      : "Approved. No valid email on file, so no email was sent. They sign in at coachellavalleyspotlight.com/account with the claim email.";
+  }
   box.addEventListener("click", function (e) {
     var a = e.target.closest("[data-approve],[data-reject],[data-revoke],[data-newlink],[data-remove],[data-copylink]"); if (!a) return;
     e.preventDefault();
@@ -61,7 +67,7 @@
       : a.dataset.remove ? post("/admin/remove", { b: a.dataset.remove })
       : post("/admin/revoke", { b: a.dataset.revoke });
     job.then(function (d) {
-      msg(d.key ? "Approved. The owner can now create an account at coachellavalleyspotlight.com/account with the claim email." : d.removed ? "Owner removed. " + nameOf(d.removed) + " is unclaimed again (the site updates in a minute or two)." : a.dataset.newlink ? "New link made. The old dashboard link no longer works." : "Done.");
+      msg(d.key ? approvedMsg(d) : d.removed ? "Owner removed. " + nameOf(d.removed) + " is unclaimed again (the site updates in a minute or two)." : a.dataset.newlink ? "New link made. The old dashboard link no longer works." : "Done.");
       load();
     }).catch(function (err) { msg(err.message); a.disabled = false; });
   });
@@ -73,7 +79,7 @@
   box.addEventListener("submit", function (e) {
     if (e.target.id !== "own-manual") return; e.preventDefault();
     var f = e.target; msg("Working…");
-    post("/admin/approve", { b: f.b.value, name: f.name.value, email: f.email.value }).then(function () { msg("Approved. The owner can sign in at coachellavalleyspotlight.com/account with the email on the claim (after confirming it), or use the dashboard link in the Owners table."); load(); }).catch(function (err) { msg(err.message); });
+    post("/admin/approve", { b: f.b.value, name: f.name.value, email: f.email.value }).then(function (d) { msg(approvedMsg(d)); load(); }).catch(function (err) { msg(err.message); });
   });
   load();
 })();
