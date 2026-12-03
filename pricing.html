@@ -122,7 +122,7 @@
 <div class="footer-base"><span>&copy; 2026 Coachella Valley Spotlight, a brand of MoreViews Pro LLC. Made in the desert.</span><span><a href="legal#privacy">Privacy</a> &middot; <a href="legal#terms">Terms</a> &middot; <a href="legal#disclaimer">Disclaimer</a></span></div>
 </div></footer>
 <script src="data/events.js"></script><script src="data/feed-events.js"></script><script src="data/deals.js"></script><script src="data/news.js"></script><script src="data/headlines.js"></script><script src="data/directory.js"></script><script src="assets/app.js?v=20261203bot"></script>
-<script src="data/mailings.js?v=20261127r"></script><script src="data/formats.js?v=20261122pl"></script><script src="data/hidden-routes.js?v=20261127u"></script>
+<script src="data/mailings.js?v=20261127r"></script><script src="data/formats.js?v=20261122pl"></script><script src="data/hidden-routes.js?v=20261203a"></script>
 <script>
 (function () {
   var API = "https://local-spotlight-reservations.toddstpierre.workers.dev", M = (window.CVS_MAILINGS || []).slice();
@@ -139,7 +139,7 @@
     var m = M[+sel.value];
     document.querySelectorAll("[data-tier]").forEach(function (a) { a.href = "reserve?route=" + encodeURIComponent(m.route) + "&mail=" + m.mail + "&size=" + a.getAttribute("data-tier"); });
     // Season Pass buttons: the same town, always starting on the Jan 21 card (the winter pass).
-    document.querySelectorAll("[data-pass]").forEach(function (a) { a.href = "reserve?route=" + encodeURIComponent(m.route) + "&mail=2027-01-21&pass=1"; });
+    document.querySelectorAll("[data-pass]").forEach(function (a) { var ok = M.some(function (x) { return x.route === m.route && x.mail === "2027-01-21"; }); a.href = "reserve?" + (ok ? "route=" + encodeURIComponent(m.route) + "&" : "") + "mail=2027-01-21&pass=1"; });
     var nine = window.CVS_FMT ? window.CVS_FMT.fmtOf(m) === "9x12" : true;
     document.querySelectorAll('[data-fmt="9x12"]').forEach(function (el) { el.hidden = !nine; });
     document.querySelectorAll('[data-fmt="11x6"]').forEach(function (el) { el.hidden = nine; });
