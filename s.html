@@ -37,6 +37,8 @@
   var off = false;
   try { off = localStorage.getItem("cvs_notrack") === "1"; } catch (e) {}
   if (navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) off = true;
+  // Only phones and tablets count as scans (2026-12-03): email link scanners open these links on Windows/Linux computers.
+  if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) off = true;
   if (ok && !off) {
     var body = JSON.stringify(m ? { b: b, e: "scan", m: m } : { b: b, e: "scan" });
     try {

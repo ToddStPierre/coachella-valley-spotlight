@@ -384,11 +384,10 @@
       '</div>', trigger);
     markClaimed(key); paintClaimed();
     // Counted per business so owners see "Deals claimed" on their dashboard (tracker event "claim").
-    var claimed = false, claimOnce = function () { if (!claimed) { claimed = true; track(claimSlug, "claim"); } };
+    var claimed = false, claimOnce = function () { if (!claimed) { claimed = true; track(claimSlug, "claim"); if (!window.CVS_NOTRACK && window.gtag) window.gtag("event", "deal_claim", { business: x.business, offer: x.offer }); } };
     if (!auto) claimOnce();
     else o.querySelector(".deal-modal-actions").addEventListener("click", function (e) { if (e.target.closest("a, button")) claimOnce(); });
     if (claimSlug) wireOptin(o, claimSlug, src || (auto ? "qr" : "deal"), mailto, claimOnce);
-    if (!window.CVS_NOTRACK && window.gtag) window.gtag("event", "deal_claim", { business: x.business, offer: x.offer });
   }
 
   // A postcard scan (or shared link) for a business with no deal: show their ad with the same "Email me this ad" form.
@@ -423,7 +422,9 @@
     // Postcard scans always show the ad they scanned, never the deal ticket (Todd, 2026-11-26). Shared links still open the deal.
     if (fromM[1] === "qr" && qrBiz) qrDeal = null;
     setTimeout(function () { if (qrDeal) openDealModal(profileDeal(qrDeal), qrDeal, true, fromM[1]); else if (qrBiz) openAdModal(qrBiz, fromM[1]); }, 350);
-    if (fromM[1] === "qr" && !window.CVS_NOTRACK && window.gtag) window.gtag("event", "qr_scan", { business: document.body.getAttribute("data-profile") || "" });
+    // Phones and tablets only, same rule as s.html (2026-12-03): email link scanners were inflating qr_scan.
+    var handheld = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (fromM[1] === "qr" && handheld && !window.CVS_NOTRACK && window.gtag) window.gtag("event", "qr_scan", { business: document.body.getAttribute("data-profile") || "" });
   }
 
   function text(item) { return Object.keys(item).map(function (k) { return typeof item[k] === "string" ? item[k] : ""; }).join(" ").toLowerCase(); }
