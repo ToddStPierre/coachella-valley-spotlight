@@ -4,6 +4,8 @@
    Runs on GitHub before build-seo.js. golf/ is generated, so it is gitignored. Run locally: node tools/build-golf.js */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const { root, SITE, esc, ldjson, shell, metaTags, breadcrumbs, photoFigure } = require("./lib");
+const { exploreLinks, landingPages, loadData } = require("./lib");
+const landing = landingPages((loadData().directory || []).filter(b => !b.sample));
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "data", "golf.js"), "utf8"), ctx);
 const list = ctx.window.CVS.golf;
@@ -74,6 +76,7 @@ ${header}
 ${golfFaqHtml}
 ${submitBand}
 </div></section>
+${exploreLinks(landing)}
 </main>
 ${footer}
 <script src="assets/app.js?v=20261203bot"></script>
@@ -155,6 +158,7 @@ ${c.url ? `<a class="btn btn-ghost" href="${esc(outbound(c.url))}" target="_blan
 <p class="claim-line"><a href="submit?type=golf&amp;name=${encodeURIComponent(c.name)}#form">Run this course? Send us an update &rarr;</a></p>
 </div></section>
 ${others.length ? `<section class="section" style="padding-top:0"><div class="wrap"><h2 class="month-head"><span class="stripe-mini"></span>More golf in ${esc(c.city)}</h2><div class="grid">${others.map(card).join("\n")}</div><p style="margin-top:16px"><a class="more" href="golf/">All valley golf courses &rarr;</a></p></div></section>` : ""}
+${exploreLinks(landing, c.city)}
 </main>
 ${footer}
 <script src="assets/app.js?v=20261203bot"></script>

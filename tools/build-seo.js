@@ -9,7 +9,7 @@
    git checkout -- index.html directory.html deals.html events.html news.html */
 process.env.TZ = "America/Los_Angeles";
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const { root, SITE, loadData, esc, slugify, ldjson, landingPages, shell, metaTags, breadcrumbs, photoFigure } = require("./lib");
+const { root, SITE, loadData, esc, slugify, ldjson, landingPages, shell, metaTags, breadcrumbs, photoFigure, held, exploreLinks } = require("./lib");
 
 const D = loadData();
 const places = D.places || { cities: {}, categories: {} };
@@ -268,6 +268,7 @@ ${typeMenu}
     const faq = (guide.faq || []).map(f => `<details class="town-faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("");
     body += sec("Plan your visit", `Know before you go`, "", `<div class="town-guide">${tips ? `<ul class="town-tips">${tips}</ul>` : ""}${faq ? `<div>${faq}</div>` : ""}</div>`, false);
   }
+  body += exploreLinks(landing, city);
   body += `<div class="wrap" style="padding-bottom:var(--s5)"><div class="biz-band"><p><strong>Own a business in ${esc(city)}?</strong><br>Listing it here is free.</p><a class="btn" href="submit?plan=basic#form">Add my business</a></div></div>`;
   const title = `${city}, CA: Things to Do, Deals and Local Businesses`;
   write(url, page({
@@ -419,6 +420,7 @@ for (const file of ["index.html", "directory.html", "deals.html", "events.html",
   // Fills every count span, even one holding an old number, so a page can never show a stale count.
   html = html.replace(/<span data-count="(\w+)">[^<]*<\/span>/g, (m, k) => `<span data-count="${k}">${(k === "businesses" ? C.directory.filter(x => !x.public) : C[k] || []).filter(x => !x.sample).length}</span>`);
   html = html.replace("<!--browse-links-->", browseLinks);
+  html = html.replace("<!--explore-links-->", exploreLinks(landing));
   if (file === "events.html" && eventListSchema && !html.includes('"@type":"ItemList","name":"Upcoming events')) html = html.replace("</head>", eventListSchema + "\n</head>");
   fs.writeFileSync(p, html);
   console.log("prerendered " + file);
@@ -432,12 +434,18 @@ const urls = ["", "directory", "deals", "events", "agents", "halloween", "welcom
   .concat(cityPaths, weekendPaths, list.map(b => `business/${b.slug}/`), eventPaths, landing.filter(p => p.index).map(p => p.path), golfPaths);
 // Pages whose content changes day to day as events come and go. Only these get <lastmod>, so it stays a signal Google can trust.
 const FRESH = new Set(["", "events", "holidays"].concat(weekendPaths, cityPaths));
-fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+// Everything else gets the date its own content last changed in git (tools/lastmod.js). No history -> no date.
+const lastmod = require("./lastmod")(root, landing);
+const heldPaths = new Set(list.filter(held).map(b => `business/${b.slug}/`));
+const sitemap = us => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url><loc>${esc(SITE + "/" + u)}</loc>${FRESH.has(u) ? `<lastmod>${BUILT_DAY}</lastmod>` : ""}</url>`).join("\n")}
+${us.map(u => { const d = FRESH.has(u) ? BUILT_DAY : lastmod[u]; return `  <url><loc>${esc(SITE + "/" + u)}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}</url>`; }).join("\n")}
 </urlset>
-`);
-console.log(`sitemap.xml: ${urls.length} pages`);
+`;
+const googleUrls = urls.filter(u => !heldPaths.has(u));
+fs.writeFileSync(path.join(root, "sitemap.xml"), sitemap(googleUrls));
+fs.writeFileSync(path.join(root, "sitemap-all.xml"), sitemap(urls)); // every page, for IndexNow (Bing); not in robots.txt
+console.log(`sitemap.xml: ${googleUrls.length} pages (${heldPaths.size} thin listings held)`);
 
 /* 3. llms.txt: a plain-text guide to the site for AI assistants (llmstxt.org format). Rebuilt on every deploy so
    the counts stay true. Generated, so it's gitignored like sitemap.xml. */
@@ -466,7 +474,7 @@ ${[L("advertise", "Advertise", "the shared Spotlight postcard and Premium listin
 ${[L("about", "Who runs Spotlight"), L("contact", "Contact and corrections"), L("legal", "Privacy and terms")].join("\n")}
 
 ## Optional
-${L("sitemap.xml", "Sitemap", `all ${urls.length} pages`)}
+${L("sitemap.xml", "Sitemap", `all ${googleUrls.length} pages`)}
 `;
   fs.writeFileSync(path.join(root, "llms.txt"), txt);
   console.log(`llms.txt: ${txt.length} chars`);

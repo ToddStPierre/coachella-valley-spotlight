@@ -2,7 +2,7 @@
    at business/<slug>/index.html, using index.html's header and footer.
    Runs automatically on GitHub when you push. Run it locally with: node tools/build-profiles.js */
 const fs = require("fs"), path = require("path");
-const { schemaType, root, SITE, loadData, esc, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs } = require("./lib");
+const { schemaType, root, SITE, held, loadData, esc, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs } = require("./lib");
 const DATA = loadData(), list = (DATA.directory || []).filter(b => !b.sample), deals = DATA.deals || [];
 const { head, headRest, header, footer } = shell();
 const landing = landingPages(list);
@@ -64,7 +64,7 @@ for (const b of list) {
   if (social.length) schema.sameAs = social.map(k => b.social[k]);
   if (showHours) schema.openingHours = b.hours;
   schema.hasMap = "https://www.google.com/maps/search/?api=1&query=" + mapPlace;
-  const html = `${head}${metaTags({ title: `${b.name} | ${kind} in ${b.city}, CA`, description: desc, url, image: prem && b.image })}<base href="../../">
+  const html = `${head}${metaTags({ title: `${b.name} | ${kind} in ${b.city}, CA`, description: desc, url, image: prem && b.image })}${held(b) ? '<meta name="googlebot" content="noindex, follow">\n' : ""}<base href="../../">
 ${headRest}${ldjson(schema)}${ldjson(breadcrumbs(trail))}
 </head>
 <body data-profile="${slug}" data-name="${esc(b.name)}" data-city="${esc(b.city || "")}" data-phone="${esc(b.phone || "")}" data-ad="${esc(b.image || "")}" data-paid="${b.premium || b.featured || b.postcard ? 1 : ""}">

@@ -20,6 +20,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: tools/lastmod.js dates pages by when their content changed
       - uses: actions/setup-node@v4
         with:
           node-version: 20

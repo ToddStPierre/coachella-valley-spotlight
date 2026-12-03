@@ -50,6 +50,23 @@ function landingPages(list) {
 const SCHEMA_TYPES = { "Libraries": "Library", "Bars and nightclubs": "BarOrPub", "Steakhouses": "Restaurant", "Real estate and mortgage": "RealEstateAgent", "Candy and sweets": "Store", "Accounting and tax": "AccountingService", "Plumbing": "Plumber", "Roofing": "RoofingContractor", "Heating and air conditioning": "HVACBusiness", "Electrical": "Electrician", "Painting": "HousePainter", "Locksmith": "Locksmith", "Italian restaurants": "Restaurant", "Restaurants": "Restaurant", "Acupuncture": "MedicalBusiness", "Weight loss": "MedicalClinic", "Med spas": "HealthAndBeautyBusiness", "Pest control": "HomeAndConstructionBusiness", "Flooring": "HomeAndConstructionBusiness", "Wallpaper installation": "HomeAndConstructionBusiness", "Solar panel cleaning": "HomeAndConstructionBusiness", "Home services": "HomeAndConstructionBusiness", "Fitness": "ExerciseGym", "Gyms": "ExerciseGym", "CrossFit gyms": "ExerciseGym", "Personal training": "ExerciseGym", "Boxing and martial arts": "SportsActivityLocation", "Dentists": "Dentist", "Orthodontists": "Dentist", "Veterinarians": "VeterinaryCare", "Pet stores": "PetStore", "Dog parks": "Park", "Hiking trails": "Park", "Pickleball": "SportsActivityLocation", "Tennis": "SportsActivityLocation", "Swimming & water parks": "SportsActivityLocation", "Museums & attractions": "TouristAttraction", "Skate parks": "SportsActivityLocation", "Disc golf": "SportsActivityLocation", "Bowling": "BowlingAlley", "Attractions": "TouristAttraction", "Recreation": "SportsActivityLocation", "Shopping": "Store", "Golf shops": "SportingGoodsStore", "Bakeries": "Bakery", "Outdoors": "Park", "Pets": "VeterinaryCare", "Pool service": "HomeAndConstructionBusiness", "Landscaping": "HomeAndConstructionBusiness", "Legal": "LegalService", "Estate planning": "LegalService", "Family law": "LegalService", "Criminal defense": "LegalService", "Bankruptcy": "LegalService", "Personal injury": "LegalService", "Business and real estate law": "LegalService", "Breweries": "Brewery", "Auto repair": "AutoRepair", "Garage doors": "HomeAndConstructionBusiness", "Plant nurseries": "GardenStore", "Gift shops": "Store", "Custom printing": "Store", "Knife sharpening": "Store", "Chiropractors": "MedicalBusiness", "Massage and day spas": "DaySpa", "Yoga and pilates": "ExerciseGym", "Handyman": "HomeAndConstructionBusiness", "Dermatology": "MedicalClinic", "Optometrists": "Optician", "Hair salons and barbers": "HairSalon", "Nail salons": "NailSalon", "Pool builders": "HomeAndConstructionBusiness", "Tree care": "HomeAndConstructionBusiness", "Window cleaning": "HomeAndConstructionBusiness", "Carpet cleaning": "HomeAndConstructionBusiness", "Blinds and shutters": "HomeAndConstructionBusiness", "Glass and mirrors": "HomeAndConstructionBusiness" };
 const schemaType = b => SCHEMA_TYPES[b.service] || SCHEMA_TYPES[b.category] || "LocalBusiness";
 
+/* Thin listings held out of Google (2026-12-03). data/google-hold.json lists the slugs; a page is held only while it is
+   still thin, so adding detail (30+ words, hours, a claim, Premium...) puts it back on the next build.
+   Google only (<meta name="googlebot">, left out of sitemap.xml): Bing and ChatGPT send visits to listings like these. */
+const HOLD = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "google-hold.json"), "utf8")));
+const held = b => HOLD.has(slugOf(b)) && `${b.blurb || ""} ${b.about || ""}`.split(/\s+/).filter(Boolean).length < 30 &&
+  !(b.premium || b.featured || b.postcard || b.claimed || b.public || b.trail || b.courts || b.offer || b.hours || b.happyHour || (b.features || []).length);
+
+/* "Explore the valley": in-page links to the guides and the biggest directory pages, so crawlers reach them from strong pages. */
+function exploreLinks(landing, city) {
+  const link = (h, t) => `<li><a href="${h}">${esc(t)}</a></li>`;
+  const hubs = landing.filter(p => p.kind === "category" && p.index).sort((a, b) => b.items.length - a.items.length || a.category.localeCompare(b.category)).slice(0, 8);
+  const town = city && landing.find(p => p.kind === "city" && p.city === city && p.index);
+  return `<section class="section" style="padding-top:0"><div class="wrap"><h2 class="month-head"><span class="stripe-mini"></span>Explore the valley</h2><ul class="link-list">${
+    link("this-weekend/", "Things to do this weekend") + link("holidays", "Holiday events") + link("farmers-markets", "Farmers markets") + link("bnp-paribas-open", "BNP Paribas Open guide") + link("golf/", "Golf courses") +
+    (town ? link(town.path, `All ${city} businesses`) : "") + hubs.map(p => link(p.path, p.category)).join("")}</ul></div></section>`;
+}
+
 /* Pieces of index.html reused as the page shell for generated pages. */
 function shell() {
   const tpl = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -117,4 +134,4 @@ function photoFigure(key, src, alt) {
   return `<figure class="city-photo"><img src="${src}" alt="${esc(alt)}" width="800" height="450"><figcaption>${cr ? `Photo: <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.by)}</a>, ${esc(cr.license)} via Wikimedia Commons` : '<a href="legal#photos">Photo credit</a>'}</figcaption></figure>`;
 }
 
-module.exports = { photoFigure, schemaType, root, SITE, loadData, esc, slugify, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs };
+module.exports = { held, exploreLinks, photoFigure, schemaType, root, SITE, loadData, esc, slugify, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs };
