@@ -13,5 +13,6 @@ window.CVS_QR_CODES = [
   {"c":"sfv5f","b":"ranch-house-bar-and-grill","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-22"},
   {"c":"kj5py","b":"next-level-air-conditioning","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"},
   {"c":"r7kwz","b":"cvs-home","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"},
-  {"c":"pha46","b":"cvs-postcard","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"}
+  {"c":"pha46","b":"cvs-postcard","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"},
+  {"c":"3mkw5","b":"medical-weight-loss-center-of-the-desert","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-04"}
 ];
