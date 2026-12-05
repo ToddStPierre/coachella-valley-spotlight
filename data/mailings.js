@@ -44,5 +44,9 @@ window.CVS_MAILINGS = [
   {"route":"la-quinta-pga-west","name":"La Quinta - PGA West","area":"La Quinta 92253, PGA West","homes":"4,677 homes","mail":"2027-03-18","deadline":"2027-03-08","minSold":8,"format":"9x12","minDollars":3500},
   {"route":"indio","name":"Indio - Sun City Shadow Hills","area":"Indio 92203","homes":"4,791 homes","mail":"2027-03-18","deadline":"2027-03-08","minSold":8,"format":"9x12","minDollars":3500},
   {"route":"coachella","name":"Coachella","area":"Coachella 92236","homes":"4,998 homes","mail":"2027-03-18","deadline":"2027-03-08","minSold":8,"format":"9x12","minDollars":3500},
-  {"route":"desert-hot-springs","name":"Desert Hot Springs","area":"Desert Hot Springs 92240 · 92241","homes":"4,977 homes","mail":"2027-03-18","deadline":"2027-03-08","minSold":8,"format":"9x12","minDollars":3500}
+  {"route":"desert-hot-springs","name":"Desert Hot Springs","area":"Desert Hot Springs 92240 · 92241","homes":"4,977 homes","mail":"2027-03-18","deadline":"2027-03-08","minSold":8,"format":"9x12","minDollars":3500},
+  {"route":"el-paseo","name":"Palm Desert - El Paseo Area","area":"Palm Desert 92260, around El Paseo","homes":"4,968 homes","mail":"2027-04-08","deadline":"2027-03-29","minSold":8,"format":"9x12","minDollars":3500},
+  {"route":"rancho-mirage","name":"Rancho Mirage","area":"Rancho Mirage 92270","homes":"4,976 homes","mail":"2027-04-08","deadline":"2027-03-29","minSold":8,"format":"9x12","minDollars":3500},
+  {"route":"cathedral-city","name":"Cathedral City","area":"Cathedral City 92234","homes":"4,993 homes","mail":"2027-05-13","deadline":"2027-05-03","minSold":8,"format":"9x12","minDollars":3500},
+  {"route":"cathedral-city","name":"Cathedral City","area":"Cathedral City 92234","homes":"4,993 homes","mail":"2027-06-10","deadline":"2027-05-31","minSold":8,"format":"9x12","minDollars":3500}
 ];
