@@ -15,5 +15,6 @@ window.CVS_QR_CODES = [
   {"c":"r7kwz","b":"cvs-home","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"},
   {"c":"pha46","b":"cvs-postcard","m":"sun-city-palm-desert:2026-12-17","made":"2026-11-23"},
   {"c":"3mkw5","b":"medical-weight-loss-center-of-the-desert","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-04"},
-  {"c":"gm4p4","b":"all-in-one-realty-and-mortgage","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-04"}
+  {"c":"gm4p4","b":"all-in-one-realty-and-mortgage","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-04"},
+  {"c":"k9ft5","b":"caring-hearts-premier-home-care","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-05"}
 ];
