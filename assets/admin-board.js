@@ -101,7 +101,7 @@
     html += '<div class="bd-wrap">' + st.cards.filter(function (c) { return c.mail === st.view; }).map(function (c) {
       var route = c.route, list = c.spots, m = mailingOf(route, c.mail), fmt = fmtOfCard(c, m);
       var sold = list.filter(isSold).length, pend = list.filter(isPend).length, open = list.length - sold - pend;
-      var soldD = fmt === "9x12" ? FX.soldDollars("9x12", list) : 0, minD = c.minDollars || m.minDollars || 2625;
+      var soldD = fmt === "9x12" ? FX.soldDollars("9x12", list) : 0, minD = c.minDollars || m.minDollars || 3500;
       var income = list.reduce(function (n, r) { return n + (isSold(r) && r.paid && r.paid.amount ? r.paid.amount : 0); }, 0);
       var left = daysTo(m.deadline);
       return '<section class="bd-route"><div class="bd-head"><div><h2>' + esc(m.name) + "</h2><p>" + esc(m.homes || "") + (m.mail ? " · mails " + fmtDay(m.mail) : "") + (m.deadline ? " · artwork due " + fmtDay(m.deadline) + (left != null && left >= 0 ? " (" + left + (left === 1 ? " day" : " days") + ")" : " (closed)") : "") + "</p></div>" +

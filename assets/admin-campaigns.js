@@ -91,7 +91,7 @@
     if (yOrder.length > 1) body += row("All years", sum(ms), "cp-gtot");
     return '<div class="table-scroll cp-tablewrap"><table class="cp-table"><thead><tr><th>Month</th><th>Confirmed</th><th>Income <span>actual of potential</span></th><th>Costs <span>actual of potential</span></th><th>Profit <span>actual of potential</span></th></tr></thead><tbody>' + body + "</tbody></table></div>";
   }
-  function minTxt(m) { return nine(m) ? "$" + (m.minDollars || 2625).toLocaleString("en-US") + " sold" : (m.minSold || 8) + " of 16 sold"; }
+  function minTxt(m) { return nine(m) ? "$" + (m.minDollars || 3500).toLocaleString("en-US") + " sold" : (m.minSold || 8) + " of 16 sold"; }
   function confirmed(m, sp) { return sp && FX.isConfirmed ? FX.isConfirmed(m, sp) : false; }
   function status(m, sp) {
     if (days(m.mail) < 0) return { k: "mailed", t: "Mailed" };
@@ -106,7 +106,7 @@
     var sp = spotsOf(m), st = status(m, sp), n = nine(m) ? 20 : 16, p = pot(m), a = act(m);
     var sold = sp ? sp.filter(function (r) { return stOf(r) === "sold"; }).length : 0, held = sp ? sp.filter(function (r) { return stOf(r) === "held"; }).length : 0;
     var segs = ""; for (var q = 1; q <= n; q++) { var r = sp && sp[q - 1]; segs += '<i class="' + (r ? stOf(r) : "open") + '"></i>'; }
-    var dl = days(m.deadline), dm = days(m.mail), bk = bookedValue(m, sp), need = nine(m) ? (m.minDollars || 2625) : (m.minSold || 8) * 300;
+    var dl = days(m.deadline), dm = days(m.mail), bk = bookedValue(m, sp), need = nine(m) ? (m.minDollars || 3500) : (m.minSold || 8) * 300;
     var hot = st.k === "tent" && dl >= 0 && dl <= 14; // artwork due within 2 weeks and not confirmed yet
     var unrec = paidOnBoard(m, sp) - a.inc;
     var note = unrec > 0 ? '<span class="cp-flag">' + usd(unrec) + " paid on the board isn&rsquo;t in income yet. Open to add it.</span>"
@@ -173,7 +173,7 @@
       ads.push('<li><span class="cp-dot ' + stOf(r) + '"></span><b>' + esc(lbl) + "</b> " + esc(r.business || r.category || "Taken") + (r.category && r.business ? ' <span class="bd-note">' + esc(r.category) + "</span>" : "") + '<span class="cp-st">' + (stOf(r) === "sold" ? "Paid" + (r.paid && r.paid.amount ? " " + usd(r.paid.amount) : "") : "Held") + "</span></li>");
     });
     var sv = soldValue(m, sp);
-    return '<p class="cp-spot-sum">' + (nine(m) ? "$" + sv.toLocaleString("en-US") + " sold of $" + (m.minDollars || 2625).toLocaleString("en-US") + " needed to mail" : sp.filter(function (r) { return stOf(r) === "sold"; }).length + " of " + (m.minSold || 8) + " sold needed to mail") + "</p>" +
+    return '<p class="cp-spot-sum">' + (nine(m) ? "$" + sv.toLocaleString("en-US") + " sold of $" + (m.minDollars || 3500).toLocaleString("en-US") + " needed to mail" : sp.filter(function (r) { return stOf(r) === "sold"; }).length + " of " + (m.minSold || 8) + " sold needed to mail") + "</p>" +
       (ads.length ? '<ul class="cp-ads">' + ads.join("") + "</ul>" : '<p class="bd-note">No spots held or sold yet.</p>') +
       '<a class="hq-btn ghost sm" href="#board" data-board>Open on the Postcard board</a>';
   }
@@ -183,7 +183,7 @@
       '<div class="hq-row"><label class="hq-f">In homes (mail date)<input type="date" name="mail" value="' + esc(m.mail) + '"></label><label class="hq-f">Artwork due<input type="date" name="deadline" value="' + esc(m.deadline) + '"></label></div>' +
       '<div class="hq-row"><label class="hq-f">Area<input name="area" value="' + esc(m.area) + '" placeholder="Palm Desert 92260"></label><label class="hq-f">Homes<input name="homes" value="' + esc(m.homes) + '" placeholder="4,968 homes"></label></div>' +
       '<div class="hq-row"><label class="hq-f">Card<select name="format"><option value="9x12"' + (f9 ? " selected" : "") + '>9 x 12, 20 spots (Full/Half)</option><option value="11x6"' + (f9 ? "" : " selected") + ">11 x 6, 16 spots</option></select></label>" +
-      '<label class="hq-f">Mails once<span class="cp-min">' + (f9 ? '$ <input type="number" name="minDollars" min="100" max="100000" step="25" value="' + esc(m.minDollars || 2625) + '"> sold' : '<input type="number" name="minSold" min="1" max="16" value="' + esc(m.minSold || 8) + '"> of 16 sold') + "</span></label></div>" +
+      '<label class="hq-f">Mails once<span class="cp-min">' + (f9 ? '$ <input type="number" name="minDollars" min="100" max="100000" step="25" value="' + esc(m.minDollars || 3500) + '"> sold' : '<input type="number" name="minSold" min="1" max="16" value="' + esc(m.minSold || 8) + '"> of 16 sold') + "</span></label></div>" +
       '<div class="cp-save-row"><button type="button" class="hq-btn" data-save>Save card details</button><span class="hq-msg" id="cp-msg"></span></div>';
   }
   function open(i, isNew) {
@@ -233,7 +233,7 @@
   }
   function read(d, m) {
     var nm = { route: fval(d, "route"), name: fval(d, "name") || ROUTES[fval(d, "route")], area: fval(d, "area"), homes: fval(d, "homes"), mail: fval(d, "mail"), deadline: fval(d, "deadline"), minSold: m.minSold || 8 };
-    if (fval(d, "format") === "9x12") { nm.format = "9x12"; nm.minDollars = parseInt(fval(d, "minDollars"), 10) || m.minDollars || 2625; }
+    if (fval(d, "format") === "9x12") { nm.format = "9x12"; nm.minDollars = parseInt(fval(d, "minDollars"), 10) || m.minDollars || 3500; }
     else if (d.querySelector('[name="minSold"]')) nm.minSold = parseInt(fval(d, "minSold"), 10) || 8;
     return nm;
   }
@@ -309,7 +309,7 @@
     var j = e.target.closest("[data-jump]"); if (j) { e.preventDefault(); var h = document.getElementById("cp-m-" + j.getAttribute("data-jump")); if (h) { h.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); } return; }
     if (e.target.closest("[data-new]")) {
       var last = list.filter(function (m) { return days(m.mail) >= 0; }).slice(-1)[0] || list[list.length - 1] || { route: "el-paseo", name: "El Paseo", area: "Palm Desert 92260", homes: "4,968 homes" };
-      return open({ route: last.route, name: last.name, area: last.area, homes: last.homes, mail: "", deadline: "", minSold: 8, format: "9x12", minDollars: 2625 }, true);
+      return open({ route: last.route, name: last.name, area: last.area, homes: last.homes, mail: "", deadline: "", minSold: 8, format: "9x12", minDollars: 3500 }, true);
     }
     var c = e.target.closest(".cp-card"); if (c) open(+c.getAttribute("data-i"));
   });

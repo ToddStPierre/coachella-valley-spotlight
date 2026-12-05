@@ -18,7 +18,7 @@
   var FORMATS = {
     "11x6": { spots: 16 },
     "9x12": {
-      spots: 20, minDollars: 2625,
+      spots: 20, minDollars: 3500,
       sizes: {
         full: { label: "Full", price: 350, pass: 900, dims: "4.4″ x 2.6″", perHome: "7¢" },
         half: { label: "Half", price: 175, pass: 375, dims: "2.1″ x 2.6″", perHome: "3.5¢" }
