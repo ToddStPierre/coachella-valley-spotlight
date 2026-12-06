@@ -1,4 +1,6 @@
 /* Spotlight HQ: Command center (2026-12-06). The first thing Todd sees in HQ.
+   (Order since 2026-12-06 pm: Where the business stands first, then Needs you, the team, who's doing what. The old
+   Overview page was folded in here: directory + visitor numbers, and the Sales cockpit's headline and "Do today".)
    1. Needs you: approvals waiting on Todd (Approve / Not now, saved for the team), then his to-dos and today's calls,
       then live checks from the site (ad proofs, inbox, claims).
    2. Where the business stands: the $5,000/month goal by month (CRO ledger) and the cards being sold now (live board,
@@ -39,6 +41,15 @@
   loadTeam();
   j(HQ.TRACKER + "/admin/campaigns?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.lines = r.lines || []; draw(); }).catch(function () { st.lines = []; draw(); });
   j(HQ.SPOTS + "/api/admin/ads/summary?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.ads = r.cards || []; draw(); }).catch(function () { st.ads = []; draw(); });
+  j(HQ.TRACKER + "/visitors?v=" + Date.now()).then(function (r) { st.vis = r; draw(); }).catch(function () {});
+  // The Sales cockpit (its own section now) draws its headline and "Do today" list later; mirror them here when it does.
+  var ckT = 0, ckSeen = "";
+  function watchCockpit() {
+    var ck = document.getElementById("cockpit-admin"); if (!ck || !("MutationObserver" in window)) return;
+    new MutationObserver(function () { clearTimeout(ckT); ckT = setTimeout(function () { var sig = cockpitSig(); if (sig !== ckSeen) { ckSeen = sig; draw(); } }, 250); }).observe(ck, { childList: true, subtree: true, characterData: true });
+  }
+  function cockpitSig() { var ck = document.getElementById("cockpit-admin"); return ck ? ((ck.querySelector(".ck-headline") || {}).textContent || "") + "|" + [].map.call(ck.querySelectorAll(".ck-todo li"), function (li) { return li.textContent; }).join("|") : ""; }
+  setTimeout(watchCockpit, 0);
   // The board: its own read on load, then live updates whenever the Postcard board panel changes a spot.
   j(HQ.SPOTS + "/api/admin/board?key=" + encodeURIComponent(HQ.key)).then(function (r) { if (r && r.cards && !st.board) { st.board = r; draw(); } }).catch(function () {});
   var prev = window.HQ_BOARD_CHANGED;
@@ -71,10 +82,13 @@
     var live = [];
     var art = document.querySelectorAll("#advertisers-admin [data-todo]").length;
     if (art) live.push({ href: "#advertisers", icon: ic.edit, text: art + " ad" + (art > 1 ? "s" : "") + " need artwork or a proof" });
-    var sub = (document.querySelector("#submissions-admin") || {}).textContent || ""; var m = sub.match(/\((\d+) new\)/);
-    if (m && +m[1]) live.push({ href: "#inbox", icon: ic.inbox, text: m[1] + " new in the inbox" });
-    var cl = document.querySelectorAll("#owners-admin [data-claim]").length;
-    if (cl) live.push({ href: "#people", icon: ic.star, text: cl + " listing claim" + (cl > 1 ? "s" : "") + " to approve" });
+    // the Sales cockpit's "Do today" (inbox, claims, booking deadlines, expiring offers, follow-ups due, fixes)
+    [].forEach.call(document.querySelectorAll("#cockpit-admin .ck-todo li"), function (li) {
+      if (li.hidden || !li.textContent.trim()) return;
+      var a = li.querySelector("a[href]"), href = a ? a.getAttribute("href") : "#cockpit";
+      if (/^#(cockpit-admin|ck-)/.test(href)) href = "#cockpit";
+      live.push({ href: href, icon: /fix/i.test(li.innerHTML) ? ic.shield : ic.bolt, text: esc(li.textContent.replace(/\s+/g, " ").replace(/[→\u2192]\s*$/, "").trim()) });
+    });
     (st.ads || []).forEach(function (c) {
       var appr = (c.counts && c.counts.approved) || 0, dl = days(c.deadline);
       if (c.paid && appr >= c.paid && dl != null && dl >= -1 && dl <= 3) live.push({ href: "#advertisers", icon: ic.card, text: "All " + c.paid + " paid ads on " + esc(c.name) + " are approved. Send the print files (artwork due " + short(c.deadline) + ")", hot: true });
@@ -106,7 +120,7 @@
     return '<section class="cc-needs"><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Needs you</h2><p>Approvals first, then your list. Everything else the team is handling.</p></div>' +
       '<div class="cc-needs-grid"><div class="cc-card cc-apps"><h3><span class="cc-count' + (open.length ? " hot" : "") + '">' + open.length + "</span>Waiting for your approval</h3>" + appHtml + ansHtml + "</div>" +
       '<div class="cc-card"><h3><span class="cc-count">' + todo.length + "</span>Your to-do list</h3><ul class=\"cc-todo\">" + todoHtml + "</ul>" + callsHtml +
-      (live.length ? '<div class="cc-live"><h4>From the site</h4>' + live.map(function (x) { return '<a href="' + x.href + '"' + (x.hot ? ' class="hot"' : "") + ">" + x.icon + "<span>" + x.text + "</span></a>"; }).join("") + "</div>" : "") +
+      (live.length ? '<div class="cc-live"><h4>From the site <a href="#cockpit">Sales cockpit &rarr;</a></h4>' + live.map(function (x) { return '<a href="' + x.href + '"' + (x.hot ? ' class="hot"' : "") + ">" + x.icon + "<span>" + x.text + "</span></a>"; }).join("") + "</div>" : "") +
       "</div></div></section>";
   }
 
@@ -146,7 +160,8 @@
     if (lead && pick.indexOf(lead) < 0) pick.push(lead);
     pick = pick.sort(function (a, b) { return a.mail < b.mail ? -1 : 1; }).slice(0, 3);
     if (!b) return '<div class="cc-card"><h3>Cards being sold now</h3><div class="cc-empty">Loading the postcard board…</div></div>';
-    return '<div class="cc-card cc-cards"><h3>Cards being sold now <a href="#board">Postcard board &rarr;</a></h3>' + pick.map(function (m) {
+    var hl = (document.querySelector("#cockpit-admin .ck-headline") || {}).textContent || "";
+    return '<div class="cc-card cc-cards"><h3>Cards being sold now <a href="#board">Postcard board &rarr;</a></h3>' + (hl ? '<p class="cc-headline">' + esc(hl) + "</p>" : "") + pick.map(function (m) {
       var c = board(m) || {}, spots = (c.spots || []).filter(Boolean);
       var sold = spots.filter(function (s) { return s.status === "Sold"; }), held = spots.filter(function (s) { return s.status === "pending"; });
       var paid = sold.reduce(function (n, s) { return n + ((s.paid && s.paid.amount) || 0); }, 0) / 100;
@@ -167,6 +182,17 @@
         (ad && ad.ads ? '<div class="cc-mail-a">' + ic.edit + "<span>Artwork: " + ((ad.counts && ad.counts.approved) || 0) + " of " + ad.ads + " ads approved" + (ad.ads > ad.paid ? " (" + (ad.ads - ad.paid) + " not paid yet)" : "") + "</span></div>" : "") +
         "</div>";
     }).join("") + "</div>";
+  }
+
+  function statsStrip() {
+    var dir = HQ.dir(), places = dir.filter(function (b) { return b.public; }).length, biz = dir.length - places;
+    var prem = dir.filter(function (b) { return b.premium || b.featured; }).length, pc = dir.filter(function (b) { return b.postcard; }).length, cl = dir.filter(function (b) { return b.claimed; }).length;
+    var v = st.vis;
+    function tile(href, icon, label, val, sub) { return '<a class="cc-tile" href="' + href + '"><small><i>' + icon + "</i>" + label + "</small><b>" + val + "</b><em>" + sub + "</em></a>"; }
+    return '<div class="cc-tiles">' +
+      tile("#listings", ic.list, "Directory listings", biz.toLocaleString(), prem + " Premium · " + pc + " on the postcard · " + cl + " claimed" + (places ? " · plus " + places + " public places" : "")) +
+      tile("#system", ic.eye, "Visitors today", v ? (v.today || 0).toLocaleString() : "—", v ? (v.month || 0).toLocaleString() + " visits this month" : "Loading…") +
+      "</div>";
   }
 
   // ---- 3. The team ----
@@ -229,7 +255,7 @@
     if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
     var open = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
-    box.innerHTML = needsYou() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now.</p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div></section>" + team() + work() + stamp();
+    box.innerHTML = '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, the cards being sold right now, and the directory.</p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div>" + statsStrip() + "</section>" + needsYou() + team() + work() + stamp();
   }
 
   // ---- Clicks ----

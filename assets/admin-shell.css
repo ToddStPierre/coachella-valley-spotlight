@@ -726,3 +726,14 @@ body.is-admin .bd-mails { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 
 .cc-mini b { display: block; font-size: 13px; line-height: 1.2; }
 .cc-mini small { display: block; font-size: 11px; color: var(--hq-ink-3); }
 .cc-mini em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--hq-ink-2); background: var(--hq-line-2); border-radius: 99px; padding: 1px 7px; }
+.cc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cc-tile { background: #fff; border: 1px solid var(--hq-line); border-radius: var(--hq-r); box-shadow: var(--hq-shadow); padding: 14px 18px; text-decoration: none; color: inherit; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; transition: border-color .15s; }
+.cc-tile:hover { border-color: var(--hq-accent); }
+.cc-tile small { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--hq-ink-2); }
+.cc-tile small i { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--hq-gold-soft); color: #a8640f; }
+.cc-tile small i svg { width: 14px; height: 14px; }
+.cc-tile b { grid-row: span 2; font-family: var(--display); font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.cc-tile em { font-style: normal; font-size: 12px; color: var(--hq-ink-3); }
+.cc-headline { margin: -4px 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--hq-ink); background: var(--hq-gold-soft); border-radius: 9px; padding: 9px 12px; }
+.cc-live h4 a { float: right; text-transform: none; letter-spacing: 0; font-family: var(--body, inherit); font-size: 12.5px; font-weight: 600; color: var(--hq-accent); text-decoration: none; }
+@media (max-width: 700px) { .cc-tiles { grid-template-columns: 1fr; } }

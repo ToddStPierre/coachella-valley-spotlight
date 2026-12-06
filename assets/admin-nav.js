@@ -2,7 +2,7 @@
    Dark sidebar grouped by job, a sticky top bar with the ⌘K command bar and quick actions, and one section at a time.
    Each section is a list of panel ids built by the other admin-*.js files (found by id, never rebuilt). A panel can sit
    in more than one section (the sales cockpit shows on Overview; Who to call was removed 2026-11-19, Leads covers it).
-   The open section lives in the URL hash (#overview, #board...). Old hashes (#today, #setup) and panel ids still work.
+   The open section lives in the URL hash (#command, #board...). Old hashes (#today, #setup) and panel ids still work.
    Badges are read from the panels themselves (a MutationObserver). Under 980px the sidebar slides in from a menu button.
    Needs assets/admin-hq.js (window.HQ). If this script fails, every panel just shows in one column. */
 (function () {
@@ -14,7 +14,7 @@
   // id, group, label, icon, panels, title, description, badge, head actions
   var SECTIONS = [
     { id: "command", group: "", label: "Command center", icon: ic.target, panels: ["cc-admin"], title: "Command center", desc: "What needs you, where the business stands, and what everyone on the team is doing.", badge: function () { var c = document.querySelector("#cc-admin .cc-apps .cc-count"); return c ? +c.textContent || 0 : 0; } },
-    { id: "overview", group: "", label: "Overview", icon: ic.home, panels: ["ov-admin", "cockpit-admin"], title: "Overview", desc: "Where both cards stand, what needs you today, and how the directory is doing." },
+    { id: "cockpit", group: "Sell", label: "Sales cockpit", icon: ic.bolt, panels: ["cockpit-admin"], title: "Sales cockpit", desc: "Each card's pace to its minimum, what to do today, and free listings worth pitching, with a contact log for every email, call or text." },
     { id: "leads", group: "Sell", label: "Leads", icon: ic.users, panels: ["leads-admin"], title: "Leads", desc: "Every business you or the reps have called, emailed or plan to pitch. The same list the reps sign in to.", actions: '<a class="hq-btn ghost" href="leads.html" target="_blank" rel="noopener">' + ic.ext + "<span>Open full screen</span></a>" },
     { id: "board", group: "Advertising", label: "Postcard board", icon: ic.card, panels: ["board-admin"], title: "Postcard board", desc: "Both cards, spot by spot. Click any spot to hold it for someone, mark it paid, or release it.", actions: '<button type="button" class="hq-btn accent" data-act="hold">' + ic.plus + "<span>Hold a spot</span></button>" },
     { id: "advertisers", group: "Advertising", label: "Ad artwork", icon: ic.edit, panels: ["advertisers-admin"], title: "Ad artwork & approvals", desc: "Every paid ad on a card: upload the proof, email the approval link, and download all the approved artwork for the printer in one zip.", badge: function () { return num("#advertisers-admin [data-todo]"); } },
@@ -27,7 +27,7 @@
     { id: "people", group: "Customers", label: "Owners & members", icon: ic.star, panels: ["owners-admin", "own-msg", "signups-admin"], title: "Owners & members", desc: "Claim requests, owner dashboards, My Spotlight members and the email list.", badge: function () { return document.querySelectorAll("#owners-admin [data-claim]").length; } },
     { id: "system", group: "System", label: "Backups & traffic", icon: ic.shield, panels: ["admin-tools", "visitors-admin"], title: "Backups & site traffic", desc: "Back up the whole site to Google Drive from this Mac, and see today's visitors." }
   ];
-  var OLD = { today: "overview", setup: "mailings", sales: "leads", "ck-pitch": "leads" };
+  var OLD = { overview: "command", today: "command", "ck-pitch": "cockpit", setup: "mailings", sales: "leads" };
 
   // Leads: the Leads page in a frame, loaded the first time the section opens.
   var leads = document.createElement("div"); leads.id = "leads-admin"; out.before(leads);
@@ -37,7 +37,7 @@
   var side = document.createElement("aside"); side.className = "hq-side";
   var groups = [];
   SECTIONS.forEach(function (s) { if (groups.indexOf(s.group) < 0) groups.push(s.group); });
-  side.innerHTML = '<a class="hq-brand" href="#overview"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="hqsun"><circle cx="20" cy="22" r="13"/></clipPath></defs><g clip-path="url(#hqsun)"><rect x="0" y="9" width="40" height="5" fill="#f0a33a"/><rect x="0" y="15" width="40" height="4" fill="#d9552b"/><rect x="0" y="20" width="40" height="3" fill="#c9667a"/><rect x="0" y="24" width="40" height="2" fill="#5b4a7a"/></g><path d="M2 36 L13 24 L19 30 L26 21 L38 36 Z" fill="#f6efe6"/></svg><span><b>Spotlight HQ</b><small>Coachella Valley</small></span></a>' +
+  side.innerHTML = '<a class="hq-brand" href="#command"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="hqsun"><circle cx="20" cy="22" r="13"/></clipPath></defs><g clip-path="url(#hqsun)"><rect x="0" y="9" width="40" height="5" fill="#f0a33a"/><rect x="0" y="15" width="40" height="4" fill="#d9552b"/><rect x="0" y="20" width="40" height="3" fill="#c9667a"/><rect x="0" y="24" width="40" height="2" fill="#5b4a7a"/></g><path d="M2 36 L13 24 L19 30 L26 21 L38 36 Z" fill="#f6efe6"/></svg><span><b>Spotlight HQ</b><small>Coachella Valley</small></span></a>' +
     '<nav class="hq-nav" aria-label="Admin sections">' + groups.map(function (g) {
       return (g ? '<div class="hq-group">' + g + "</div>" : "") + SECTIONS.filter(function (s) { return s.group === g; }).map(function (s) {
         return '<a href="#' + s.id + '" data-sec="' + s.id + '">' + s.icon + "<span>" + s.label + '</span><i class="adm-badge" hidden></i></a>';
@@ -64,7 +64,7 @@
     var s = SECTIONS.filter(function (x) { return x.id === (OLD[id] || id); })[0]; if (s) return s;
     var el = document.getElementById(id); if (!el) return null;
     var panel = el; while (panel && panel.parentNode !== content) panel = panel.parentNode;
-    return panel ? SECTIONS.filter(function (x) { return x.panels.indexOf(panel.id) > -1 && x.id !== "overview" && x.id !== "command"; })[0] || SECTIONS.filter(function (x) { return x.panels.indexOf(panel.id) > -1; })[0] : null;
+    return panel ? SECTIONS.filter(function (x) { return x.panels.indexOf(panel.id) > -1 && x.id !== "command"; })[0] || SECTIONS.filter(function (x) { return x.panels.indexOf(panel.id) > -1; })[0] : null;
   }
   var current = null;
   function show(sec, scrollTo) {
@@ -76,8 +76,8 @@
       el.classList.toggle("adm-off", i < 0); el.style.order = i < 0 ? 99 : i;
     });
     var h = new Date().getHours();
-    document.getElementById("hq-h1").textContent = (sec.id === "overview" || sec.id === "command") ? (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Todd" : sec.title;
-    document.getElementById("hq-eyebrow").textContent = (sec.id === "overview" || sec.id === "command") ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : (sec.group || "Spotlight HQ");
+    document.getElementById("hq-h1").textContent = sec.id === "command" ? (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Todd" : sec.title;
+    document.getElementById("hq-eyebrow").textContent = sec.id === "command" ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : (sec.group || "Spotlight HQ");
     document.getElementById("hq-desc").textContent = sec.desc;
     document.getElementById("hq-head-act").innerHTML = sec.actions || "";
     document.getElementById("hq-crumb").textContent = sec.label;
