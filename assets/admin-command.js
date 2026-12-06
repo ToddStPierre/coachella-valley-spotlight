@@ -89,9 +89,9 @@
         '<button type="button" class="hq-btn accent" data-decide="approved">Approve</button><button type="button" class="hq-btn ghost" data-decide="not-now">Not now</button></div></div>';
     }).join("") : '<div class="cc-empty">' + (T ? "Nothing is waiting on your yes right now." : "Loading…") + "</div>";
 
-    var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (the team acts on these at the next brief)</summary>" + answered.map(function (a) {
+    var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (Rosie picks these up at 7 am on weekdays, or when you say \"good morning\" in Claude)</summary>" + answered.map(function (a) {
       var x = answer(a.id);
-      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos")) + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
+      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos") + " (7 am weekdays)") + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
     }).join("") + "</details>" : "";
 
     var todoHtml = todo.length ? todo.map(function (i) {
@@ -242,7 +242,7 @@
       HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: id, title: a ? a.what.slice(0, 200) : "", decision: btn.dataset.decide, note: note }).then(function (r) {
         st.decisions.unshift({ id: r.id, item: id, decision: btn.dataset.decide, note: note, decided_at: r.decided_at, acked: 0 });
         row.querySelector("input").blur(); draw();
-        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " passes it on at the next brief." : "Got it: not now. " + who("cos") + " will let them know.");
+        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " picks it up at 7 am on weekdays, or when you say good morning." : "Got it: not now. " + who("cos") + " lets them know at 7 am on weekdays, or when you say good morning.");
       }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = false; }); });
       return;
     }
