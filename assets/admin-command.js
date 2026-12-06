@@ -1,0 +1,285 @@
+/* Spotlight HQ: Command center (2026-12-06). The first thing Todd sees in HQ.
+   1. Needs you: approvals waiting on Todd (Approve / Not now, saved for the team), then his to-dos and today's calls,
+      then live checks from the site (ad proofs, inbox, claims).
+   2. Where the business stands: the $5,000/month goal by month (CRO ledger) and the cards being sold now (live board,
+      campaign money lines, ad artwork).
+   3. The team: who reports to whom (Jetsons names), what each person is doing, open items per person.
+   4. Who's doing what: every open item, filterable by person.
+   Team data is the Chief of Staff's snapshot (01-plan/chief-of-staff/publish_dashboard.py → GET /admin/team, admin key).
+   Needs assets/admin-hq.js (window.HQ). Loads before admin-nav.js so the shell can find #cc-admin. */
+(function () {
+  var HQ = window.HQ; if (!HQ) return;
+  var esc = HQ.esc, ic = HQ.icons;
+  var box = document.createElement("div"); box.id = "cc-admin";
+  document.getElementById("st-out").before(box);
+
+  var st = { team: null, published: null, decisions: [], lines: null, board: null, ads: null, err: null, filter: "all" };
+  var DAY = 864e5;
+  function today() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
+  function d(s) { return s ? new Date(s + "T12:00:00") : null; }
+  function days(s) { return s ? Math.round((d(s) - today() - 12 * 36e5) / DAY) : null; }
+  function short(s) { return s ? d(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; }
+  function when(s) {
+    var n = days(s); if (n == null) return "";
+    if (n < 0) return '<span class="cc-late">' + (-n) + " day" + (n === -1 ? "" : "s") + " late</span>";
+    if (n === 0) return '<span class="cc-due">Today</span>';
+    if (n === 1) return '<span class="cc-due">Tomorrow</span>';
+    return n <= 7 ? "In " + n + " days" : short(s);
+  }
+  function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+  function j(u) { return fetch(u).then(function (r) { return r.json(); }); }
+
+  // ---- Data ----
+  function loadTeam() {
+    return j(HQ.TRACKER + "/admin/team?key=" + encodeURIComponent(HQ.key)).then(function (r) {
+      if (r.error) throw new Error(r.error);
+      st.team = r.team; st.published = r.published_at; st.decisions = r.decisions || []; draw();
+    }).catch(function (e) { st.err = e.message || "Couldn't load the team"; draw(); });
+  }
+  loadTeam();
+  j(HQ.TRACKER + "/admin/campaigns?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.lines = r.lines || []; draw(); }).catch(function () { st.lines = []; draw(); });
+  j(HQ.SPOTS + "/api/admin/ads/summary?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.ads = r.cards || []; draw(); }).catch(function () { st.ads = []; draw(); });
+  // The board: its own read on load, then live updates whenever the Postcard board panel changes a spot.
+  j(HQ.SPOTS + "/api/admin/board?key=" + encodeURIComponent(HQ.key)).then(function (r) { if (r && r.cards && !st.board) { st.board = r; draw(); } }).catch(function () {});
+  var prev = window.HQ_BOARD_CHANGED;
+  window.HQ_BOARD_CHANGED = function (b) { if (b && b.cards) { st.board = b; draw(); } if (prev) prev(b); };
+
+  // ---- People ----
+  var COLORS = { todd: "#1c1713", cos: "#c9667a", cro: "#2f7a5d", hos: "#3b5bdb", cmo: "#d9552b" };
+  function member(id) { return ((st.team && st.team.members) || []).filter(function (m) { return m.id === id; })[0]; }
+  function initials(n) { return String(n || "?").replace(/[^A-Za-z .]/g, "").split(/[ .]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
+  function color(m) { return COLORS[m.id] || (m.board ? "#5b4a7a" : m.reports_to === "cmo" ? "#e07a4f" : "#6f6359"); }
+  function avatar(m, size) { return '<i class="cc-av" style="background:' + color(m) + (size ? ";width:" + size + "px;height:" + size + "px;font-size:" + Math.round(size * .38) + "px" : "") + '">' + esc(initials(m.name)) + "</i>"; }
+  function who(id) { var m = member(id); return m ? m.name : id; }
+  var STATUS = { "on-track": ["On track", "ok"], waiting: ["Waiting", "wait"], blocked: ["Blocked", "bad"], idle: ["On call", "idle"] };
+  function pill(s) { var x = STATUS[s] || STATUS.idle; return '<span class="cc-pill ' + x[1] + '">' + x[0] + "</span>"; }
+  function itemsFor(id) { return ((st.team && st.team.items) || []).filter(function (i) { return i.owners.indexOf(id) > -1; }); }
+  function approvalsFrom(id) { return ((st.team && st.team.approvals) || []).filter(function (a) { return a.from === id && !answer(a.id); }); }
+
+  // Todd's latest answer per approval id
+  function answer(id) { return st.decisions.filter(function (x) { return x.item === id; })[0] || null; }
+
+  // ---- 1. Needs you ----
+  function needsYou() {
+    var T = st.team, apps = (T && T.approvals) || [];
+    var open = apps.filter(function (a) { return !answer(a.id); }).sort(function (a, b) { return (a.due || "9") < (b.due || "9") ? -1 : 1; });
+    var answered = apps.filter(function (a) { return answer(a.id); });
+    var todo = ((T && T.items) || []).filter(function (i) { return i.owners.indexOf("todd") > -1; }).sort(function (a, b) { return (a.due || "9") < (b.due || "9") ? -1 : 1; });
+    var calls = T && T.calls;
+
+    // live checks from the other panels (read from their DOM, like the sidebar badges)
+    var live = [];
+    var art = document.querySelectorAll("#advertisers-admin [data-todo]").length;
+    if (art) live.push({ href: "#advertisers", icon: ic.edit, text: art + " ad" + (art > 1 ? "s" : "") + " need artwork or a proof" });
+    var sub = (document.querySelector("#submissions-admin") || {}).textContent || ""; var m = sub.match(/\((\d+) new\)/);
+    if (m && +m[1]) live.push({ href: "#inbox", icon: ic.inbox, text: m[1] + " new in the inbox" });
+    var cl = document.querySelectorAll("#owners-admin [data-claim]").length;
+    if (cl) live.push({ href: "#people", icon: ic.star, text: cl + " listing claim" + (cl > 1 ? "s" : "") + " to approve" });
+    (st.ads || []).forEach(function (c) {
+      var appr = (c.counts && c.counts.approved) || 0, dl = days(c.deadline);
+      if (c.paid && appr >= c.paid && dl != null && dl >= -1 && dl <= 3) live.push({ href: "#advertisers", icon: ic.card, text: "All " + c.paid + " paid ads on " + esc(c.name) + " are approved. Send the print files (artwork due " + short(c.deadline) + ")", hot: true });
+    });
+
+    var appHtml = open.length ? open.map(function (a) {
+      var f = member(a.from) || { name: a.from, id: a.from };
+      return '<div class="cc-app" data-app="' + esc(a.id) + '"><div class="cc-app-main">' + avatar(f, 30) +
+        '<div><div class="cc-app-from"><b>' + esc(f.name) + "</b> " + esc(f.title || "") + " · asked " + short(a.since) + (a.due ? " · decide by " + short(a.due) + " (" + when(a.due) + ")" : "") + "</div>" +
+        "<p>" + esc(a.what) + "</p>" + (a.where ? '<small class="cc-where">Details: ' + esc(a.where) + "</small>" : "") + "</div></div>" +
+        '<div class="cc-app-act"><input type="text" placeholder="Note for the team (optional)" aria-label="Note for the team" maxlength="600">' +
+        '<button type="button" class="hq-btn accent" data-decide="approved">Approve</button><button type="button" class="hq-btn ghost" data-decide="not-now">Not now</button></div></div>';
+    }).join("") : '<div class="cc-empty">' + (T ? "Nothing is waiting on your yes right now." : "Loading…") + "</div>";
+
+    var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (the team acts on these at the next brief)</summary>" + answered.map(function (a) {
+      var x = answer(a.id);
+      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos")) + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
+    }).join("") + "</details>" : "";
+
+    var todoHtml = todo.length ? todo.map(function (i) {
+      return '<li><span class="cc-check" aria-hidden="true"></span><div><b>' + esc(i.item) + "</b>" + (i.notes ? "<small>" + esc(i.notes) + "</small>" : "") + "</div><em>" + when(i.due) + "</em></li>";
+    }).join("") : '<li class="cc-empty">Nothing on your list.</li>';
+
+    var callsHtml = calls && calls.calls && calls.calls.length ? '<div class="cc-calls"><h4>Calls from ' + esc(who("hos")) + " <small>" + esc(calls.date === (st.team && st.team.generated) ? "today" : "list from " + short(calls.date)) + "</small></h4>" + calls.calls.map(function (c) {
+      var tel = (c.phone || "").replace(/[^\d+]/g, "");
+      return '<div class="cc-call"><div><b>' + esc(c.who) + "</b><small>" + esc(c.why) + "</small>" + (c.say ? '<q>' + esc(c.say.replace(/^"|"$/g, "")) + "</q>" : "") + "</div>" + (tel ? '<a class="hq-btn ghost" href="tel:' + tel + '">' + esc(c.phone) + "</a>" : "") + "</div>";
+    }).join("") + "</div>" : "";
+
+    return '<section class="cc-needs"><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Needs you</h2><p>Approvals first, then your list. Everything else the team is handling.</p></div>' +
+      '<div class="cc-needs-grid"><div class="cc-card cc-apps"><h3><span class="cc-count' + (open.length ? " hot" : "") + '">' + open.length + "</span>Waiting for your approval</h3>" + appHtml + ansHtml + "</div>" +
+      '<div class="cc-card"><h3><span class="cc-count">' + todo.length + "</span>Your to-do list</h3><ul class=\"cc-todo\">" + todoHtml + "</ul>" + callsHtml +
+      (live.length ? '<div class="cc-live"><h4>From the site</h4>' + live.map(function (x) { return '<a href="' + x.href + '"' + (x.hot ? ' class="hot"' : "") + ">" + x.icon + "<span>" + x.text + "</span></a>"; }).join("") + "</div>" : "") +
+      "</div></div></section>";
+  }
+
+  // ---- 2. Where the business stands ----
+  function goalCard() {
+    var T = st.team; if (!T) return '<div class="cc-card cc-goal"><h3>The goal</h3><div class="cc-empty">Loading…</div></div>';
+    var months = (T.months || []).filter(function (m) { return m.income || m.target; });
+    var max = Math.max.apply(null, months.map(function (m) { return Math.max(m.profit, m.target || 0); }).concat([T.goal.amount]));
+    var nowKey = new Date().toISOString().slice(0, 7);
+    var cur = months.filter(function (m) { return m.month === nowKey; })[0] || months.filter(function (m) { return m.income; }).slice(-1)[0];
+    var next = months.filter(function (m) { return m.target && m.month > nowKey; })[0];
+    var gm = d(T.goal.month + "-15"), left = Math.max(0, Math.round((gm - today()) / (30.4 * DAY)));
+    var bars = months.map(function (m) {
+      var h = Math.max(2, Math.round(Math.max(0, m.profit) / max * 100)), t = m.target ? Math.round(m.target / max * 100) : null;
+      var label = new Date(m.month + "-15").toLocaleDateString("en-US", { month: "short" });
+      var open = m.month >= nowKey && m.unconfirmed;
+      return '<div class="cc-bar' + (m.month === nowKey ? " now" : "") + '" title="' + label + ": profit " + usd(m.profit) + (m.target ? " · target " + usd(m.target) : "") + (open ? " · not final yet" : "") + '">' +
+        '<div class="cc-bar-col">' + (t != null ? '<i class="cc-tgt" style="bottom:' + t + '%"><span>' + usd(m.target) + "</span></i>" : "") + '<b style="height:' + (m.income ? h : 0) + '%"' + (open ? ' class="open"' : "") + "></b></div><small>" + label + "</small></div>";
+    }).join("");
+    return '<div class="cc-card cc-goal"><h3>' + esc(T.goal.label) + ' <a href="#mailings">Money &rarr;</a></h3>' +
+      '<div class="cc-goal-top"><div><small>Profit ' + (cur ? new Date(cur.month + "-15").toLocaleDateString("en-US", { month: "long" }) : "") + (cur && cur.unconfirmed ? " (not final)" : "") + "</small><b>" + (cur ? usd(cur.profit) : "—") + "</b></div>" +
+      (next ? "<div><small>Next target · " + new Date(next.month + "-15").toLocaleDateString("en-US", { month: "long" }) + "</small><b>" + usd(next.target) + "</b></div>" : "") +
+      "<div><small>Months to the goal</small><b>" + left + "</b></div></div>" +
+      '<div class="cc-bars">' + bars + "</div><p class=\"cc-fine\">Bars are profit after printing, postage, fixed costs and estimated Stripe fees (" + esc(who("cro")) + "'s books). Lines are the monthly targets. A light bar isn't final yet.</p></div>";
+  }
+
+  function cardsInFlight() {
+    var T = st.team, plan = (T && T.plan) || {}, b = st.board;
+    var ms = (window.CVS_MAILINGS || []).filter(function (m) { return days(m.mail) >= 0; });
+    function board(m) { return b && (b.cards || []).filter(function (c) { return c.route === m.route && c.mail === m.mail; })[0]; }
+    var pick = ms.filter(function (m) {
+      var c = board(m), active = c && (c.spots || []).some(function (s) { return s && (s.status === "Sold" || s.status === "pending"); });
+      return active;
+    });
+    // plus the next lead card from the CRO's plan, if it isn't already there
+    var lead = ms.filter(function (m) { return plan[m.mail] && plan[m.mail][0] === m.route; }).sort(function (a, b) { return a.mail < b.mail ? -1 : 1; })[0];
+    if (lead && pick.indexOf(lead) < 0) pick.push(lead);
+    pick = pick.sort(function (a, b) { return a.mail < b.mail ? -1 : 1; }).slice(0, 3);
+    if (!b) return '<div class="cc-card"><h3>Cards being sold now</h3><div class="cc-empty">Loading the postcard board…</div></div>';
+    return '<div class="cc-card cc-cards"><h3>Cards being sold now <a href="#board">Postcard board &rarr;</a></h3>' + pick.map(function (m) {
+      var c = board(m) || {}, spots = (c.spots || []).filter(Boolean);
+      var sold = spots.filter(function (s) { return s.status === "Sold"; }), held = spots.filter(function (s) { return s.status === "pending"; });
+      var paid = sold.reduce(function (n, s) { return n + ((s.paid && s.paid.amount) || 0); }, 0) / 100;
+      var key = m.route + ":" + m.mail, inc = 0, exp = 0;
+      (st.lines || []).forEach(function (l) { if (l.campaign !== key) return; if (l.kind === "income") inc += l.amount; else exp += l.amount; });
+      inc /= 100; exp /= 100;
+      var nine = m.format === "9x12", min = nine ? (m.minDollars || 3500) : (m.minSold || 8);
+      var have = nine ? paid : sold.length, pct = Math.min(100, Math.round(have / min * 100));
+      var ad = (st.ads || []).filter(function (a) { return a.route === m.route && a.mail === m.mail; })[0];
+      var lead = plan[m.mail] && plan[m.mail][0] === m.route;
+      var dl = days(m.deadline);
+      return '<div class="cc-mail"><div class="cc-mail-h"><div><b>' + esc(m.name) + "</b>" + (lead ? '<span class="cc-pill ok">Lead card</span>' : "") + "<small>Mails " + short(m.mail) + " · " + esc(m.homes || "") + " · " + (nine ? "9 x 12" : "11 x 6") + "</small></div>" +
+        '<div class="cc-mail-dl' + (dl != null && dl <= 3 ? " hot" : "") + '"><small>Artwork due</small><b>' + short(m.deadline) + "</b><small>" + (dl > 7 ? "In " + dl + " days" : when(m.deadline).replace(/<[^>]+>/g, "")) + "</small></div></div>" +
+        '<div class="cc-prog"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="cc-mail-n"><span><b>' + (nine ? usd(paid) + "</b> paid of " + usd(min) + " minimum" : sold.length + "</b> spots sold" + (sold.length >= min ? " · minimum of " + min + " met, it mails" : " of " + min + " needed to mail")) + "</span>" +
+        (held.length ? "<span>" + held.length + " on hold: " + esc(held.map(function (s) { return s.business; }).join(", ")) + "</span>" : "") + "</div>" +
+        (inc || exp ? '<div class="cc-mail-m"><span>Income <b>' + usd(inc) + "</b></span><span>Costs <b>" + usd(exp) + "</b></span><span>Profit so far <b class=\"" + (inc - exp >= 0 ? "pos" : "neg") + '">' + (inc - exp < 0 ? "−" : "") + usd(Math.abs(inc - exp)) + "</b></span></div>" : "") +
+        (ad && ad.ads ? '<div class="cc-mail-a">' + ic.edit + "<span>Artwork: " + ((ad.counts && ad.counts.approved) || 0) + " of " + ad.ads + " ads approved" + (ad.ads > ad.paid ? " (" + (ad.ads - ad.paid) + " not paid yet)" : "") + "</span></div>" : "") +
+        "</div>";
+    }).join("") + "</div>";
+  }
+
+  // ---- 3. The team ----
+  function personCard(m) {
+    var its = itemsFor(m.id), late = its.filter(function (i) { return i.due && days(i.due) < 0; }).length, asks = approvalsFrom(m.id).length;
+    var boss = m.dotted ? member(m.dotted) : null;
+    return '<button type="button" class="cc-person" data-person="' + esc(m.id) + '">' + avatar(m, 40) +
+      "<b>" + esc(m.name) + "</b><span class=\"cc-title\">" + esc(m.title) + "</span>" + pill(m.status) +
+      (m.now ? "<p>" + esc(m.now) + "</p>" : "") +
+      '<span class="cc-meta">' + (its.length ? its.length + " open" : "Nothing open") + (late ? ' · <em class="cc-late">' + late + " late</em>" : "") + (asks ? ' · <em class="cc-ask">' + asks + " for you</em>" : "") + "</span>" +
+      (boss ? '<span class="cc-dot">Targets from ' + esc(boss.name) + "</span>" : "") + "</button>";
+  }
+  function tree(id) {
+    var kids = ((st.team && st.team.members) || []).filter(function (m) { return m.reports_to === id && !m.board; });
+    if (!kids.length) return "";
+    var leaves = kids.every(function (k) { return !((st.team.members || []).some(function (x) { return x.reports_to === k.id; })); });
+    if (leaves && kids.length > 2) {
+      // A bigger team of specialists stacks in one pod under its boss, so the chart stays three columns wide.
+      return '<ul><li><div class="cc-pod"><small>' + esc(who(id).split(" ")[0]) + "'s team</small>" + kids.map(function (k) {
+        var n = itemsFor(k.id).length;
+        return '<button type="button" class="cc-mini" data-person="' + esc(k.id) + '">' + avatar(k, 28) + "<span><b>" + esc(k.name) + "</b><small>" + esc(k.title) + "</small></span>" + pill(k.status) + (n ? '<em>' + n + "</em>" : "") + "</button>";
+      }).join("") + "</div></li></ul>";
+    }
+    return "<ul>" + kids.map(function (k) { return "<li>" + personCard(k) + tree(k.id) + "</li>"; }).join("") + "</ul>";
+  }
+  function team() {
+    var T = st.team; if (!T) return "";
+    var top = member("todd"), board = T.members.filter(function (m) { return m.board; });
+    return '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>The team</h2><p>Who reports to whom and what each person is on. Click anyone for their full list.</p></div>' +
+      '<div class="cc-org-wrap"><div class="cc-org"><ul><li>' + (top ? personCard(top) : "") + tree("todd") + "</li></ul></div>" +
+      (board.length ? '<aside class="cc-board"><h4>Board of Advisors</h4><p>Advises you once a month. Outside the chain, runs nothing.</p>' + board.map(function (m) {
+        return '<button type="button" class="cc-seat" data-person="' + esc(m.id) + '">' + avatar(m, 30) + "<span><b>" + esc(m.name) + "</b><small>" + esc(m.title) + "</small></span></button>";
+      }).join("") + "</aside>" : "") + "</div></section>";
+  }
+
+  // ---- 4. Who's doing what ----
+  function work() {
+    var T = st.team; if (!T) return "";
+    var people = T.members.filter(function (m) { return !m.board && itemsFor(m.id).length; });
+    var items = (T.items || []).filter(function (i) { return st.filter === "all" || i.owners.indexOf(st.filter) > -1; })
+      .sort(function (a, b) { return (a.due || "9") < (b.due || "9") ? -1 : 1; });
+    return '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Who\'s doing what</h2><p>Every open item on ' + esc(who("cos")) + "'s list, soonest first.</p></div>" +
+      '<div class="cc-card"><div class="cc-chips"><button type="button" data-filter="all" class="' + (st.filter === "all" ? "on" : "") + '">Everyone <i>' + (T.items || []).length + "</i></button>" +
+      people.map(function (m) { return '<button type="button" data-filter="' + esc(m.id) + '" class="' + (st.filter === m.id ? "on" : "") + '">' + esc(m.name) + " <i>" + itemsFor(m.id).length + "</i></button>"; }).join("") + "</div>" +
+      '<div class="cc-table" role="table"><div class="cc-tr cc-th" role="row"><span>What</span><span>Who</span><span>Waiting on</span><span>Due</span></div>' +
+      items.map(function (i) {
+        return '<div class="cc-tr" role="row"><span><b>' + esc(i.item) + "</b>" + (i.notes ? "<small>" + esc(i.notes) + "</small>" : "") + '</span><span class="cc-who">' + i.owners.map(function (o) { var m = member(o); return m ? avatar(m, 22) + esc(m.name) : esc(o); }).join("<br>") +
+          "</span><span>" + esc(i.waiting === "—" ? "" : i.waiting) + "</span><span>" + when(i.due) + "</span></div>";
+      }).join("") + "</div></div></section>";
+  }
+
+  function stamp() {
+    if (!st.published) return "";
+    var hrs = (Date.now() - new Date(st.published)) / 36e5;
+    var t = new Date(st.published).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return '<p class="cc-stamp' + (hrs > 30 ? " old" : "") + '">Team status from ' + esc(who("cos")) + ", " + t + (hrs > 30 ? ". That's over a day old: ask " + esc(who("cos")) + " for a brief (say \"good morning\" or \"brief me\")." : ".") + "</p>";
+  }
+
+  function draw() {
+    if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
+    var open = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
+    if (open) return; // don't wipe a note Todd is typing; the next draw catches up
+    box.innerHTML = needsYou() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now.</p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div></section>" + team() + work() + stamp();
+  }
+
+  // ---- Clicks ----
+  box.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-decide]");
+    if (btn) {
+      var row = btn.closest("[data-app]"), id = row.dataset.app, a = st.team.approvals.filter(function (x) { return x.id === id; })[0];
+      var note = row.querySelector("input").value.trim();
+      [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = true; });
+      HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: id, title: a ? a.what.slice(0, 200) : "", decision: btn.dataset.decide, note: note }).then(function (r) {
+        st.decisions.unshift({ id: r.id, item: id, decision: btn.dataset.decide, note: note, decided_at: r.decided_at, acked: 0 });
+        row.querySelector("input").blur(); draw();
+        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " passes it on at the next brief." : "Got it: not now. " + who("cos") + " will let them know.");
+      }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = false; }); });
+      return;
+    }
+    var undo = e.target.closest("[data-undo]");
+    if (undo) {
+      e.preventDefault();
+      // A new answer supersedes the old one; "Change" just puts the question back on screen until Todd answers again.
+      var uid = undo.dataset.undo;
+      st.decisions = st.decisions.filter(function (x) { return x.item !== uid; }); draw();
+      return;
+    }
+    var f = e.target.closest("[data-filter]");
+    if (f) { st.filter = f.dataset.filter; draw(); return; }
+    var p = e.target.closest("[data-person]");
+    if (p) openPerson(p.dataset.person);
+  });
+  box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
+  box.addEventListener("focusout", function () { setTimeout(function () { if (!box.contains(document.activeElement)) draw(); }, 50); });
+
+  function openPerson(id) {
+    var m = member(id); if (!m) return;
+    var boss = m.reports_to ? member(m.reports_to) : null, dotted = m.dotted ? member(m.dotted) : null;
+    var team = st.team.members.filter(function (x) { return x.reports_to === id && !x.board; });
+    var its = itemsFor(id).sort(function (a, b) { return (a.due || "9") < (b.due || "9") ? -1 : 1; });
+    var asks = (st.team.approvals || []).filter(function (a) { return a.from === id; });
+    var done = (st.team.done || []).filter(function (x) { return x.owners.indexOf(id) > -1; }).slice(0, 6);
+    var body = '<div class="cc-dr-who">' + avatar(m, 52) + "<div>" + pill(m.status) + "<p>" + esc(m.lane || "") + "</p></div></div>" +
+      '<div class="cc-dr-line"><small>Reports to</small><b>' + (boss ? esc(boss.name) + " · " + esc(boss.title) : m.board ? "Advises Todd" : "—") + "</b>" + (dotted ? "<small>Gets targets from " + esc(dotted.name) + "</small>" : "") + "</div>" +
+      (team.length ? '<div class="cc-dr-line"><small>Team</small><b>' + team.map(function (x) { return esc(x.name) + " (" + esc(x.title) + ")"; }).join(", ") + "</b></div>" : "") +
+      '<div class="cc-dr-line"><small>Working on now</small><b>' + esc(m.now || "—") + "</b></div>" +
+      (m.next ? '<div class="cc-dr-line"><small>Next</small><b>' + esc(m.next) + "</b></div>" : "") +
+      (asks.length ? '<div class="cc-dr-line"><small>Asked you for</small>' + asks.map(function (a) { var x = answer(a.id); return "<b>" + esc(a.what) + (x ? ' <span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : "Not now") + "</span>" : ' <span class="cc-pill bad">Waiting on you</span>') + "</b>"; }).join("") + "</div>" : "") +
+      '<div class="cc-dr-line"><small>Open items (' + its.length + ")</small>" + (its.length ? '<ul class="cc-dr-list">' + its.map(function (i) { return "<li><b>" + esc(i.item) + "</b><em>" + when(i.due) + (i.waiting && i.waiting !== "—" ? " · waiting on " + esc(i.waiting) : "") + "</em></li>"; }).join("") + "</ul>" : "<b>Nothing open.</b>") + "</div>" +
+      (done.length ? '<div class="cc-dr-line"><small>Recently done</small><ul class="cc-dr-list">' + done.map(function (x) { return "<li><b>" + esc(x.item) + "</b><em>" + short(x.done) + "</em></li>"; }).join("") + "</ul></div>" : "") +
+      (m.skill ? '<p class="cc-fine">To talk to ' + esc(m.name.split(" ")[0]) + ", type <code>" + esc(m.skill.charAt(0) === "/" ? m.skill : "/cmo") + "</code> in Claude." + (m.updated ? " Last update " + short(m.updated) + "." : "") + "</p>" : "");
+    HQ.drawer({ eyebrow: m.board ? "Board of Advisors" : "The team", title: m.name, sub: esc(m.title), body: body });
+  }
+
+  draw();
+})();

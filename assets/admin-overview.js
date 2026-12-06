@@ -50,7 +50,7 @@
     var cardsLine = mailings.map(function (m) { return esc(m.name.replace(" Palm Desert", "")) + " " + esc(prog(m).txt); }).join(" · ");
 
     var h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    var greet = document.querySelector(".hq-head h1"); if (greet && document.body.dataset.sec === "overview") greet.textContent = hi + ", Todd";
+    var greet = document.querySelector(".hq-head h1"); if (greet && (document.body.dataset.sec === "overview" || document.body.dataset.sec === "command")) greet.textContent = hi + ", Todd";
 
     // Directory mix: listings per category
     var byCat = {}; dir.forEach(function (b) { if (!b.public) byCat[b.category] = (byCat[b.category] || 0) + 1; });
