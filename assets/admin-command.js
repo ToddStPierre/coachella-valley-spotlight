@@ -56,7 +56,7 @@
   window.HQ_BOARD_CHANGED = function (b) { if (b && b.cards) { st.board = b; draw(); } if (prev) prev(b); };
 
   // ---- People ----
-  var COLORS = { todd: "#1c1713", cos: "#c9667a", cro: "#2f7a5d", hos: "#3b5bdb", cmo: "#d9552b" };
+  var COLORS = { todd: "#1c1713", cos: "#c9667a", cro: "#2f7a5d", hos: "#3b5bdb", cmo: "#d9552b", adprod: "#16849a", success: "#a8439a" };
   function member(id) { return ((st.team && st.team.members) || []).filter(function (m) { return m.id === id; })[0]; }
   function initials(n) { return String(n || "?").replace(/[^A-Za-z .]/g, "").split(/[ .]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
   function color(m) { return COLORS[m.id] || (m.board ? "#5b4a7a" : m.reports_to === "cmo" ? "#e07a4f" : "#6f6359"); }

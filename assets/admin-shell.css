@@ -737,3 +737,11 @@ body.is-admin .bd-mails { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 
 .cc-headline { margin: -4px 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--hq-ink); background: var(--hq-gold-soft); border-radius: 9px; padding: 9px 12px; }
 .cc-live h4 a { float: right; text-transform: none; letter-spacing: 0; font-family: var(--body, inherit); font-size: 12.5px; font-weight: 600; color: var(--hq-accent); text-decoration: none; }
 @media (max-width: 700px) { .cc-tiles { grid-template-columns: 1fr; } }
+/* 2026-12-06: Rosie has 5 direct reports now, so the board moves under the chart as a strip */
+.cc-org-wrap { grid-template-columns: 1fr; }
+.cc-org li { padding-left: 4px; padding-right: 4px; }
+.cc-person { width: 168px; }
+.cc-board { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.cc-board h4 { flex: none; }
+.cc-board p { flex: 1 1 220px; margin: 0; }
+.cc-board .cc-seat { width: auto; flex: 0 0 auto; border-top: 0; padding: 6px 4px; }
