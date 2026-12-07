@@ -47,14 +47,16 @@
       "</fieldset>";
     var links = isNew ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hq-btn ghost sm" href="business/' + esc(b.slug) + '/" target="_blank" rel="noopener">' + HQ.icons.ext + "View live page</a>" +
       '<button type="button" class="hq-btn ghost sm" data-qr="' + esc(b.slug) + '" data-qr-name="' + esc(b.name) + '">' + HQ.icons.qr + "QR code</button></div>";
+    var ownerBox = isNew ? "" : '<fieldset class="hq-fs" id="le-owner"><legend>Owner</legend><p class="hq-msg">Loading the owner…</p></fieldset>';
     var foot = (isNew ? "" : '<button type="button" class="hq-btn danger" data-remove>Remove</button>') + '<span class="hq-msg" id="le-msg"></span><span class="sp"></span>' +
       '<button type="button" class="hq-btn ghost" data-cancel>Cancel</button><button type="button" class="hq-btn accent" data-save>' + (isNew ? "Add listing" : "Save changes") + "</button>";
     HQ.drawer({
       eyebrow: isNew ? "Directory" : esc(b.city + " · " + (b.service || b.category)), title: isNew ? "New listing" : b.name,
       sub: isNew ? "Goes live as a free Basic listing unless you turn on Premium. Live in about a minute." : "Web address: business/" + esc(b.slug) + "/ (never changes)",
-      body: links + body, foot: foot,
+      body: links + ownerBox + body, foot: foot,
       onOpen: function (d, api) {
         var msg = d.querySelector("#le-msg");
+        if (!isNew) owner(d.querySelector("#le-owner"), b);
         d.querySelector("[name=postcard]").addEventListener("change", function (e) { d.querySelector("#le-adsize").hidden = !e.target.checked; });
         d.querySelector("[data-cancel]").onclick = function () { api.close(); };
         var rm = d.querySelector("[data-remove]");
@@ -88,6 +90,79 @@
         };
       }
     });
+  }
+  // Owner block in the listing drawer (2026-12-07; replaced the Owners table on the Members screen).
+  // Shows who owns the listing, their dashboard link, New link and Remove owner. With no owner it shows any
+  // pending claim for this listing (Approve / Reject) and a quick "give access" form. Uses the tracker's
+  // /admin/owners, /admin/approve, /admin/reject, /admin/newlink and /admin/remove.
+  function ownerLink(o) { return location.origin + location.pathname.replace(/stats\.html$/, "") + "owner.html?b=" + o.slug + "&key=" + o.key; }
+  function approvedMsg(d) {
+    return d.emailed ? "Approved. The “You’re approved” email went to " + d.emailTo + "."
+      : d.emailTo ? "Approved, but the email to " + d.emailTo + " didn’t send. Email them yourself."
+      : "Approved. No valid email on file, so no email was sent.";
+  }
+  function owner(box, b) {
+    var slug = b.slug, note = "";
+    function line(label, val) { return "<dt>" + label + "</dt><dd>" + (val || "—") + "</dd>"; }
+    function render() {
+      fetch(HQ.TRACKER + "/admin/owners?key=" + encodeURIComponent(HQ.key)).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.error) throw new Error(d.error);
+        var o = (d.owners || []).filter(function (x) { return x.slug === slug; })[0];
+        var claims = (d.claims || []).filter(function (x) { return x.slug === slug; });
+        var h = "<legend>Owner</legend>";
+        if (o) {
+          var link = o.revoked ? "" : ownerLink(o);
+          h += '<dl class="hq-kv">' +
+            line("Name", esc(o.name)) +
+            line("Email", o.email ? '<a href="mailto:' + esc(o.email) + '">' + esc(o.email) + "</a>" : "") +
+            line("Phone", o.phone ? '<a href="tel:' + esc(o.phone.replace(/[^\d+]/g, "")) + '">' + esc(o.phone) + "</a>" : "") +
+            line("Approved", esc((o.approved_at || "").slice(0, 10))) +
+            line("Account", o.uid ? "Has signed in at /account" : "Hasn’t signed in yet") +
+            line("Dashboard", o.revoked ? "Link cancelled" : '<a href="' + esc(link) + '" target="_blank" rel="noopener">Open dashboard</a> &middot; <a href="#" data-own-copy="' + esc(link) + '">Copy link</a>') +
+            "</dl>" +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            (o.revoked ? '<button type="button" class="hq-btn ghost sm" data-own-approve data-name="' + esc(o.name) + '" data-email="' + esc(o.email) + '">Re-approve</button>'
+              : '<button type="button" class="hq-btn ghost sm" data-own-newlink title="The old dashboard link stops working. The owner keeps access by signing in.">New link</button>') +
+            '<button type="button" class="hq-btn danger sm" data-own-remove data-who="' + esc(o.name || o.email) + '">Remove owner</button></div>';
+        } else {
+          h += claims.map(function (c) {
+            return '<div style="border:1px solid #efc9c2;border-radius:10px;padding:10px 12px;font-size:13.5px"><b>Claim request</b> from ' + esc(c.name) + (c.role ? " (" + esc(c.role) + ")" : "") +
+              ", " + esc((c.created_at || "").slice(0, 10)) + "<br>" + (c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + (c.phone ? " &middot; " + esc(c.phone) : "") +
+              (c.note ? "<br><em>" + esc(c.note) + "</em>" : "") + '<br><small>Call the business to confirm they really work there before approving.</small>' +
+              '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="hq-btn sm" data-own-approve data-claim="' + c.id + '">Approve</button><button type="button" class="hq-btn ghost sm" data-own-reject="' + c.id + '">Reject</button></div></div>';
+          }).join("") +
+            '<p style="margin:0;font-size:13.5px;color:var(--hq-ink-3)">No owner. This listing is unclaimed.</p>' +
+            '<details><summary style="cursor:pointer;font-weight:600;font-size:13.5px">Give an owner access</summary><div class="hq-row" style="margin-top:10px">' +
+            '<label class="hq-f">Owner name<input data-own-name maxlength="80"></label><label class="hq-f">Owner email<input data-own-email type="email" maxlength="120"></label></div>' +
+            '<button type="button" class="hq-btn sm" data-own-give style="margin-top:8px">Create dashboard link</button></details>';
+        }
+        box.innerHTML = h + '<span class="hq-msg' + (note && note.err ? " err" : note ? " ok" : "") + '" data-own-msg>' + esc(note.text || "") + "</span>";
+      }).catch(function (err) { box.innerHTML = '<legend>Owner</legend><p class="hq-msg err">Couldn’t load the owner: ' + esc(err.message) + "</p>"; });
+    }
+    box.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-own-copy],[data-own-approve],[data-own-reject],[data-own-newlink],[data-own-remove],[data-own-give]"); if (!a) return;
+      e.preventDefault();
+      if (a.hasAttribute("data-own-copy")) { navigator.clipboard.writeText(a.getAttribute("data-own-copy")); a.textContent = "Copied"; return; }
+      if (a.hasAttribute("data-own-remove") && !confirm("Remove " + a.dataset.who + " as the owner of " + b.name + "?\n\nThey lose access to the dashboard and their account, and the listing goes back to unclaimed. Anyone can claim it again later.")) return;
+      var body, done;
+      if (a.hasAttribute("data-own-give")) {
+        var nm = box.querySelector("[data-own-name]").value.trim(), em = box.querySelector("[data-own-email]").value.trim();
+        if (!nm || !em) { box.querySelector("[data-own-msg]").textContent = "Name and email are both needed."; return; }
+        body = ["/admin/approve", { b: slug, name: nm, email: em }]; done = approvedMsg;
+      } else if (a.hasAttribute("data-own-approve")) {
+        body = ["/admin/approve", { b: slug, claim: a.dataset.claim ? +a.dataset.claim : undefined, name: a.dataset.name, email: a.dataset.email }]; done = approvedMsg;
+      } else if (a.hasAttribute("data-own-reject")) {
+        body = ["/admin/reject", { claim: +a.getAttribute("data-own-reject") }]; done = function () { return "Claim rejected."; };
+      } else if (a.hasAttribute("data-own-newlink")) {
+        body = ["/admin/newlink", { b: slug }]; done = function () { return "New link made. The old dashboard link no longer works."; };
+      } else {
+        body = ["/admin/remove", { b: slug }]; done = function () { return "Owner removed. The listing is unclaimed again (the site updates in a minute or two)."; };
+      }
+      a.disabled = true; box.querySelector("[data-own-msg]").textContent = "Working…";
+      HQ.post(HQ.TRACKER, body[0], body[1]).then(function (d) { note = { text: done(d) }; render(); })
+        .catch(function (err) { a.disabled = false; var m = box.querySelector("[data-own-msg]"); m.className = "hq-msg err"; m.textContent = err.message; });
+    });
+    render();
   }
   function changed(slug) { if (window.HQ_LISTINGS_CHANGED) window.HQ_LISTINGS_CHANGED(slug); }
   document.addEventListener("click", function (e) {
