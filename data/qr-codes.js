@@ -18,5 +18,6 @@ window.CVS_QR_CODES = [
   {"c":"gm4p4","b":"all-in-one-realty-and-mortgage","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-04"},
   {"c":"k9ft5","b":"caring-hearts-premier-home-care","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-05"},
   {"c":"sy42b","b":"slider-pros","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-05"},
-  {"c":"jgckd","b":"bath-planet-inland-empire","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"}
+  {"c":"jgckd","b":"bath-planet-inland-empire","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"},
+  {"c":"da7bs","b":"old-town-artisan-studios","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"}
 ];
