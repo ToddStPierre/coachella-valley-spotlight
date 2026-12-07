@@ -603,6 +603,18 @@ body.is-admin .bd-mails { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 
 .cc-todo li b { font-weight: 600; }
 .cc-todo li em { font-style: normal; font-size: 12.5px; color: var(--hq-ink-2); white-space: nowrap; }
 .cc-check { width: 16px; height: 16px; border: 1.6px solid var(--hq-ink-3); border-radius: 5px; margin-top: 2px; }
+button.cc-check { padding: 0; background: #fff; cursor: pointer; display: grid; place-items: center; }
+button.cc-check:hover:not(:disabled) { border-color: var(--hq-green); box-shadow: 0 0 0 3px rgba(47,122,79,.12); }
+button.cc-check.on { background: var(--hq-green); border-color: var(--hq-green); cursor: default; }
+button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.cc-todo li.cc-done > div > b { text-decoration: line-through; color: var(--hq-ink-3); }
+.cc-todo .cc-todo-st, .cc-todo .cc-todo-note { margin-top: 4px; }
+.cc-todo .cc-todo-note { color: var(--hq-ink-2); }
+.cc-todo .cc-todo-note i, .cc-todo .cc-todo-st { font-style: normal; color: var(--hq-ink-3); }
+.cc-todo .cc-todo-add { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; }
+.cc-todo .cc-todo-form { display: flex; gap: 6px; margin-top: 6px; }
+.cc-todo .cc-todo-form input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--hq-line); border-radius: 8px; font: inherit; font-size: 13px; }
+.cc-todo li.cc-todo-gen { border-top: 1px dashed var(--hq-line); }
 .cc-calls { display: grid; gap: 8px; }
 .cc-call { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; background: var(--hq-bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .cc-call small { display: block; color: var(--hq-ink-2); margin-top: 1px; }

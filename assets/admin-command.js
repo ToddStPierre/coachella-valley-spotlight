@@ -68,7 +68,22 @@
   function approvalsFrom(id) { return ((st.team && st.team.approvals) || []).filter(function (a) { return a.from === id && !answer(a.id); }); }
 
   // Todd's latest answer per approval id
-  function answer(id) { return st.decisions.filter(function (x) { return x.item === id; })[0] || null; }
+  function answer(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision !== "comment"; })[0] || null; }
+
+  // To-do items have no id in OPEN-ITEMS.md, so the id is made from the item's words (Rosie matches by the title).
+  function todoId(text) { return "todo:" + String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70); }
+  function doneOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "done"; })[0] || null; }
+  function notesOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "comment"; }).slice().reverse(); }
+  function notesHtml(list) {
+    return list.map(function (n) {
+      return '<small class="cc-todo-note"><b>You:</b> ' + esc(n.note) + " <i>" + short(n.decided_at.slice(0, 10)) + " · " + (n.acked ? who("cos") + " has it" : who("cos") + " picks it up within 5 minutes" + ' · <a href="#" data-todo-undo="' + n.id + '">Undo</a>') + "</i></small>";
+    }).join("");
+  }
+  function noteBox(id, d, ph) {
+    if (d) return "";
+    if (st.noteOpen !== id && id !== "todo:general") return '<a href="#" class="cc-todo-add" data-todo-note>Note for the team</a>';
+    return '<span class="cc-todo-form"><input type="text" maxlength="600" placeholder="' + esc(ph || "What should the team do?") + '" aria-label="Note for the team"><button type="button" class="hq-btn sm" data-todo-send>Send</button></span>';
+  }
 
   // ---- 1. Needs you ----
   function needsYou() {
@@ -103,14 +118,21 @@
         '<button type="button" class="hq-btn accent" data-decide="approved">Approve</button><button type="button" class="hq-btn ghost" data-decide="not-now">Not now</button></div></div>';
     }).join("") : '<div class="cc-empty">' + (T ? "Nothing is waiting on your yes right now." : "Loading…") + "</div>";
 
-    var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (Rosie picks these up at 7 am on weekdays, or when you say \"good morning\" in Claude)</summary>" + answered.map(function (a) {
+    var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (Rosie picks these up within 5 minutes)</summary>" + answered.map(function (a) {
       var x = answer(a.id);
-      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos") + " (7 am weekdays)") + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
+      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos") + " (within 5 minutes)") + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
     }).join("") + "</details>" : "";
 
-    var todoHtml = todo.length ? todo.map(function (i) {
-      return '<li><span class="cc-check" aria-hidden="true"></span><div><b>' + esc(i.item) + "</b>" + (i.notes ? "<small>" + esc(i.notes) + "</small>" : "") + "</div><em>" + when(i.due) + "</em></li>";
-    }).join("") : '<li class="cc-empty">Nothing on your list.</li>';
+    // Todd's to-do list (2026-12-07): the checkbox sends a "done" answer and "Note for the team" sends a "comment",
+    // both through /admin/team like the approval buttons. Rosie picks them up within 5 minutes (01-plan/chief-of-staff/dashboard_watch.py).
+    var todoHtml = (todo.length ? todo.map(function (i) {
+      var id = todoId(i.item), d = doneOf(id), notes = notesOf(id);
+      return '<li class="' + (d ? "cc-done" : "") + '" data-todo="' + esc(id) + '"><button type="button" class="cc-check' + (d ? " on" : "") + '" data-todo-done aria-pressed="' + (d ? "true" : "false") + '" aria-label="' + (d ? "Marked done" : "Mark done") + ": " + esc(i.item) + '"' + (d ? " disabled" : "") + "></button>" +
+        "<div><b>" + esc(i.item) + "</b>" + (i.notes ? "<small>" + esc(i.notes) + "</small>" : "") +
+        (d ? '<small class="cc-todo-st">Marked done ' + short(d.decided_at.slice(0, 10)) + " · " + (d.acked ? who("cos") + " has moved it" : who("cos") + " takes it off your list within 5 minutes" + ' · <a href="#" data-todo-undo="' + d.id + '">Undo</a>') + "</small>" : "") +
+        notesHtml(notes) + noteBox(id, d) + "</div><em>" + when(i.due) + "</em></li>";
+    }).join("") : '<li class="cc-empty">Nothing on your list.</li>') +
+      '<li class="cc-todo-gen" data-todo="todo:general"><span></span><div>' + notesHtml(notesOf("todo:general")) + noteBox("todo:general", null, "Anything else for the team?") + "</div><em></em></li>";
 
     var callsHtml = calls && calls.calls && calls.calls.length ? '<div class="cc-calls"><h4>Calls from ' + esc(who("hos")) + " <small>" + esc(calls.date === (st.team && st.team.generated) ? "today" : "list from " + short(calls.date)) + "</small></h4>" + calls.calls.map(function (c) {
       var tel = (c.phone || "").replace(/[^\d+]/g, "");
@@ -268,8 +290,31 @@
       HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: id, title: a ? a.what.slice(0, 200) : "", decision: btn.dataset.decide, note: note }).then(function (r) {
         st.decisions.unshift({ id: r.id, item: id, decision: btn.dataset.decide, note: note, decided_at: r.decided_at, acked: 0 });
         row.querySelector("input").blur(); draw();
-        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " picks it up at 7 am on weekdays, or when you say good morning." : "Got it: not now. " + who("cos") + " lets them know at 7 am on weekdays, or when you say good morning.");
+        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " picks it up within 5 minutes." : "Got it: not now. " + who("cos") + " lets them know within 5 minutes.");
       }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = false; }); });
+      return;
+    }
+    var tli = e.target.closest("[data-todo]");
+    if (tli && e.target.closest("[data-todo-done],[data-todo-note],[data-todo-send],[data-todo-undo]")) {
+      e.preventDefault();
+      var tid = tli.dataset.todo, title = (tli.querySelector(":scope > div > b") || {}).textContent || "General note";
+      if (e.target.closest("[data-todo-note]")) { st.noteOpen = tid; draw(); var inp = box.querySelector('[data-todo="' + tid + '"] input'); if (inp) inp.focus(); return; }
+      var un = e.target.closest("[data-todo-undo]");
+      if (un) {
+        HQ.post(HQ.TRACKER, "/admin/team", { op: "undo", did: +un.dataset.todoUndo }).then(function () {
+          st.decisions = st.decisions.filter(function (x) { return x.id !== +un.dataset.todoUndo; }); draw(); HQ.toast("Taken back.");
+        }).catch(function (err) { HQ.toast(err.message); });
+        return;
+      }
+      var isDone = !!e.target.closest("[data-todo-done]"), input = tli.querySelector("input"), note = input ? input.value.trim() : "";
+      if (!isDone && !note) { if (input) input.focus(); return; }
+      var ctl = e.target.closest("button"); if (ctl) ctl.disabled = true;
+      HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: tid, title: title.slice(0, 200), decision: isDone ? "done" : "comment", note: note }).then(function (r) {
+        st.decisions.unshift({ id: r.id, item: tid, title: title, decision: isDone ? "done" : "comment", note: note, decided_at: r.decided_at, acked: 0 });
+        if (input) { input.value = ""; input.blur(); }
+        st.noteOpen = null; draw();
+        HQ.toast(isDone ? "Marked done. " + who("cos") + " takes it off your list within 5 minutes." : "Sent. " + who("cos") + " picks it up within 5 minutes and hands it to the right person.");
+      }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); if (ctl) ctl.disabled = false; });
       return;
     }
     var undo = e.target.closest("[data-undo]");
@@ -285,6 +330,7 @@
     var p = e.target.closest("[data-person]");
     if (p) openPerson(p.dataset.person);
   });
+  box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-todo-form input")) { e.preventDefault(); e.target.closest("[data-todo]").querySelector("[data-todo-send]").click(); return; } if (e.key === "Escape" && e.target.matches(".cc-todo-form input") && st.noteOpen) { st.noteOpen = null; e.target.blur(); draw(); } });
   box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
   box.addEventListener("focusout", function () { setTimeout(function () { if (!box.contains(document.activeElement)) draw(); }, 50); });
 
