@@ -1,52 +1,30 @@
-/* Admin: pending claim requests. Shown on stats.html?admin=KEY (Members section).
-   2026-12-07: the Owners table and the "give an owner access" form moved into each listing's drawer
-   (assets/admin-listing-edit.js). Owner details, dashboard link, New link and Remove owner live there now. */
+/* Admin: claim requests waiting, shown as a short banner at the top of HQ → Listings (stats.html?admin=KEY).
+   2026-12-07: owners, and then claim requests, moved into each listing's drawer (assets/admin-listing-edit.js).
+   Approve / Reject happen there. This banner only lists the waiting claims and opens the listing (data-edit).
+   Each row carries data-claim so the Listings badge in the sidebar counts them. The drawer calls
+   window.HQ_CLAIMS_CHANGED() after an approve or reject so the banner refreshes. */
 (function () {
   var API = "https://cvs-tracker.toddstpierre.workers.dev";
   var admin = (new URLSearchParams(location.search).get("admin") || (function () { try { return sessionStorage.getItem("cvs_admin"); } catch (e) { return null; } })()); if (!admin || window.CVS_IS_REPORT) return;
   var dir = (window.CVS && window.CVS.directory) || [];
   function nameOf(s) { var b = dir.filter(function (x) { return x.slug === s; })[0]; return b ? b.name : s; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  var box = document.createElement("div"); box.id = "owners-admin"; box.style.marginTop = "48px";
-  var status = document.createElement("p"); status.id = "own-msg"; status.className = "form-status"; status.setAttribute("role", "status"); status.style.cssText = "font-weight:600;margin-top:16px";
-  document.getElementById("st-out").after(box); box.after(status);
-  function post(path, body) { body.key = admin; return fetch(API + path, { method: "POST", body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Failed"); return d; }); }); }
+  var box = document.createElement("div"); box.id = "owners-admin";
+  document.getElementById("st-out").before(box);
 
   function load() {
     fetch(API + "/admin/owners?key=" + encodeURIComponent(admin)).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.error) { box.innerHTML = ""; return; }
-      var claims = d.claims.map(function (c) {
-        return '<tr><td><strong>' + esc(nameOf(c.slug)) + '</strong><br><a href="#" data-edit="' + esc(c.slug) + '">Open listing</a></td><td>' + esc(c.name) + (c.role ? ' (' + esc(c.role) + ')' : '') + '<br><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a><br>' + esc(c.phone) + (c.note ? '<br><em>' + esc(c.note) + '</em>' : '') + '</td><td>' + esc(c.created_at.slice(0, 10)) +
-          '</td><td><button class="btn" data-approve="' + esc(c.slug) + '" data-claim="' + c.id + '">Approve</button> <button class="btn btn-ghost" data-reject="' + c.id + '">Reject</button></td></tr>';
-      }).join("");
-      box.innerHTML = '<h2 class="month-head"><span class="stripe-mini"></span>Claim requests</h2>' +
-        '<p class="risk">Call the business to confirm the person really works there before approving.</p>' +
-        '<div class="table-scroll"><table class="stats-table"><thead><tr><th>Listing</th><th>Who</th><th>Sent</th><th></th></tr></thead><tbody>' + (claims || '<tr><td colspan="4">No claims waiting.</td></tr>') + '</tbody></table></div>' +
-        '<p style="margin-top:12px;font-size:14px">Owners are on each listing now: open <a href="#listings">Listings</a>, click Edit on a business, and the Owner box shows who owns it, their dashboard link, New link and Remove owner.</p>';
+      var claims = (d && d.claims) || [];
+      if (d.error || !claims.length) { box.innerHTML = ""; box.style.margin = "0"; return; }
+      box.style.margin = "0 0 20px";
+      box.innerHTML = '<div style="border:1px solid #efc9c2;background:#fff7f4;border-radius:12px;padding:14px 16px">' +
+        '<b>' + claims.length + ' claim request' + (claims.length === 1 ? "" : "s") + ' waiting.</b> Call the business to confirm the person really works there, then approve or reject it on the listing.' +
+        '<ul style="margin:10px 0 0;padding-left:18px">' + claims.map(function (c) {
+          return '<li data-claim="' + c.id + '" style="margin:4px 0"><a href="#" data-edit="' + esc(c.slug) + '"><strong>' + esc(nameOf(c.slug)) + '</strong></a> · ' +
+            esc(c.name) + (c.role ? " (" + esc(c.role) + ")" : "") + (c.phone ? " · " + esc(c.phone) : "") + " · sent " + esc((c.created_at || "").slice(0, 10)) + "</li>";
+        }).join("") + "</ul></div>";
     }).catch(function () {});
   }
-  var msg = function (t) { status.textContent = t; };
-  // The tracker emails the owner on approval (2026-11-28) and says whether it went out.
-  function approvedMsg(d) {
-    return d.emailed ? "Approved. The \u201cYou\u2019re approved\u201d email went to " + d.emailTo + " (you\u2019re BCC\u2019d). They sign in at coachellavalleyspotlight.com/account to manage it."
-      : d.emailTo ? "Approved, but the email to " + d.emailTo + " didn\u2019t send. Email them yourself: sign in at coachellavalleyspotlight.com/account with that address."
-      : "Approved. No valid email on file, so no email was sent. They sign in at coachellavalleyspotlight.com/account with the claim email.";
-  }
-  box.addEventListener("click", function (e) {
-    var a = e.target.closest("[data-approve],[data-reject],[data-revoke],[data-newlink],[data-remove],[data-copylink]"); if (!a) return;
-    e.preventDefault();
-    if (a.dataset.copylink) { navigator.clipboard.writeText(a.dataset.copylink); a.textContent = "Copied"; return; }
-    if (a.dataset.remove && !confirm("Remove " + a.dataset.who + " as the owner of " + a.dataset.label + "?\n\nThey lose access to the dashboard and their account, and the listing goes back to unclaimed. Anyone can claim it again later.")) return;
-    a.disabled = true; msg("Working…");
-    var job = a.dataset.approve ? post("/admin/approve", { b: a.dataset.approve, claim: a.dataset.claim ? +a.dataset.claim : undefined, name: a.dataset.name, email: a.dataset.email })
-      : a.dataset.reject ? post("/admin/reject", { claim: +a.dataset.reject })
-      : a.dataset.newlink ? post("/admin/newlink", { b: a.dataset.newlink })
-      : a.dataset.remove ? post("/admin/remove", { b: a.dataset.remove })
-      : post("/admin/revoke", { b: a.dataset.revoke });
-    job.then(function (d) {
-      msg(d.key ? approvedMsg(d) : d.removed ? "Owner removed. " + nameOf(d.removed) + " is unclaimed again (the site updates in a minute or two)." : a.dataset.newlink ? "New link made. The old dashboard link no longer works." : "Done.");
-      load();
-    }).catch(function (err) { msg(err.message); a.disabled = false; });
-  });
+  window.HQ_CLAIMS_CHANGED = load;
   load();
 })();

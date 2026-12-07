@@ -115,7 +115,7 @@
     var todo = [];
     var newSubs = subs && subs.submissions ? subs.submissions.filter(function (s) { return !s.done; }).length : 0;
     var claims = owners && owners.claims ? owners.claims.length : 0;
-    if (claims) todo.push('<a href="#owners-admin"><b>' + claims + '</b> claim ' + pl(claims, "request", "requests") + ' to approve (call first)</a>');
+    if (claims) todo.push('<a href="#listings"><b>' + claims + '</b> claim ' + pl(claims, "request", "requests") + ' to approve (call first)</a>');
     if (newSubs) todo.push('<a href="#submissions-admin"><b>' + newSubs + '</b> new form ' + pl(newSubs, "submission", "submissions") + '</a>');
     cards.forEach(function (m) { var l = days(m.deadline); if (l >= 0 && l <= 7) todo.push('<a href="#board"><b>' + esc(m.name) + "</b> booking closes " + (l ? "in " + l + " " + pl(l, "day", "days") : "today") + ". See the postcard board &rarr;</a>"); });
     dir.forEach(function (b) {
