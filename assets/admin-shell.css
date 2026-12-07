@@ -757,3 +757,16 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-board h4 { flex: none; }
 .cc-board p { flex: 1 1 220px; margin: 0; }
 .cc-board .cc-seat { width: auto; flex: 0 0 auto; border-top: 0; padding: 6px 4px; }
+
+/* Staff activity log (2026-12-07) */
+.cc-log > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.cc-log > summary::-webkit-details-marker { display: none; }
+.cc-log > summary h3 { margin: 0; }
+.cc-log > summary h3::before { content: "\25B8"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+.cc-log[open] > summary h3::before { transform: rotate(90deg); }
+.cc-log > summary span { color: var(--hq-ink-2); font-size: 13px; }
+.cc-log-run { border-top: 1px solid var(--hq-line-2); padding: 12px 0; }
+.cc-log-run:first-of-type { margin-top: 10px; }
+.cc-log-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cc-log-h small { color: var(--hq-ink-2); }
+.cc-log-text { white-space: pre-wrap; font-size: 14px; line-height: 1.5; max-height: 320px; overflow: auto; }

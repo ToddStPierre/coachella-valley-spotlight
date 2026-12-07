@@ -266,6 +266,18 @@
       }).join("") + "</div></div></section>";
   }
 
+  // ---- Staff activity log (2026-12-07): what each person said after each automatic run ----
+  function activityLog() {
+    var runs = (st.team && st.team.activity) || [];
+    var rows = runs.length ? runs.map(function (r) {
+      var m = ((st.team && st.team.members) || []).filter(function (x) { return x.name === r.who || (x.name || "").split(" ")[0] === r.who; })[0] || { id: "", name: r.who };
+      var at = new Date(r.at.replace(" ", "T")).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      return '<div class="cc-log-run"><div class="cc-log-h">' + avatar(m, 26) + "<b>" + esc(r.who) + "</b> <small>" + esc(at) + (r.what ? " · " + esc(r.what) : "") + "</small></div>" +
+        '<div class="cc-log-text">' + esc(String(r.text).replace(/\*\*|`/g, "")) + "</div></div>";
+    }).join("") : '<div class="cc-empty">No automatic runs logged yet.</div>';
+    return '<section id="cc-activity"><details class="cc-card cc-log"' + (st.logOpen ? " open" : "") + "><summary><h3>Staff activity log</h3><span>What " + esc(who("cos")) + " and the team did on their own, newest first (" + runs.length + " runs). Updates after every run.</span></summary>" + rows + "</details></section>";
+  }
+
   function stamp() {
     if (!st.published) return "";
     var hrs = (Date.now() - new Date(st.published)) / 36e5;
@@ -277,11 +289,17 @@
     if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
     var open = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
-    box.innerHTML = '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, the cards being sold right now, and the directory.</p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div>" + statsStrip() + "</section>" + needsYou() + team() + work() + stamp();
+    box.innerHTML = '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, the cards being sold right now, and the directory. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div>" + statsStrip() + "</section>" + needsYou() + team() + work() + activityLog() + stamp();
   }
 
   // ---- Clicks ----
+  box.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("cc-log")) st.logOpen = e.target.open; }, true);
   box.addEventListener("click", function (e) {
+    if (e.target.closest("[data-open-log]")) {
+      e.preventDefault(); st.logOpen = true; draw();
+      var sec = document.getElementById("cc-activity"); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     var btn = e.target.closest("[data-decide]");
     if (btn) {
       var row = btn.closest("[data-app]"), id = row.dataset.app, a = st.team.approvals.filter(function (x) { return x.id === id; })[0];
