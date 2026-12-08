@@ -124,7 +124,8 @@
   // To-do items have no id in OPEN-ITEMS.md, so the id is made from the item's words (Rosie matches by the title).
   function todoId(text) { return "todo:" + String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70); }
   function doneOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "done"; })[0] || null; }
-  function notesOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "comment"; }).slice().reverse(); }
+  // Only notes Rosie hasn't picked up yet (Todd, 2026-12-08: once she has it, it leaves the list).
+  function notesOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "comment" && !x.acked; }).slice().reverse(); }
   function notesHtml(list) {
     return list.map(function (n) {
       return '<small class="cc-todo-note"><b>You:</b> ' + esc(n.note) + " <i>" + short(n.decided_at.slice(0, 10)) + " · " + (n.acked ? who("cos") + " has it" : who("cos") + " picks it up within 5 minutes" + ' · <a href="#" data-todo-undo="' + n.id + '">Undo</a>') + "</i></small>";
@@ -180,14 +181,15 @@
 
     // Todd's to-do list (2026-12-07): the checkbox sends a "done" answer and "Note for the team" sends a "comment",
     // both through /admin/team like the approval buttons. Rosie picks them up within 5 minutes (01-plan/chief-of-staff/dashboard_watch.py).
-    var todoHtml = (todo.length ? todo.map(function (i) {
+    // The "Anything else for the team?" box sits above the list (Todd, 2026-12-08).
+    var todoHtml = '<li class="cc-todo-gen" data-todo="todo:general"><span></span><div>' + noteBox("todo:general", null, "Anything else for the team?") + notesHtml(notesOf("todo:general")) + "</div><em></em></li>" +
+      (todo.length ? todo.map(function (i) {
       var id = todoId(i.item), d = doneOf(id), notes = notesOf(id);
       return '<li class="' + (d ? "cc-done" : "") + '" data-todo="' + esc(id) + '"><button type="button" class="cc-check' + (d ? " on" : "") + '" data-todo-done aria-pressed="' + (d ? "true" : "false") + '" aria-label="' + (d ? "Marked done" : "Mark done") + ": " + esc(i.item) + '"' + (d ? " disabled" : "") + "></button>" +
         "<div><b>" + esc(i.item) + "</b>" + (i.notes ? "<small>" + esc(i.notes) + "</small>" : "") +
         (d ? '<small class="cc-todo-st">Marked done ' + short(d.decided_at.slice(0, 10)) + " · " + (d.acked ? who("cos") + " has moved it" : who("cos") + " takes it off your list within 5 minutes" + ' · <a href="#" data-todo-undo="' + d.id + '">Undo</a>') + "</small>" : "") +
         notesHtml(notes) + noteBox(id, d) + "</div><em>" + when(i.due) + "</em></li>";
-    }).join("") : '<li class="cc-empty">Nothing on your list.</li>') +
-      '<li class="cc-todo-gen" data-todo="todo:general"><span></span><div>' + notesHtml(notesOf("todo:general")) + noteBox("todo:general", null, "Anything else for the team?") + "</div><em></em></li>";
+    }).join("") : '<li class="cc-empty">Nothing on your list.</li>');
 
     var callsHtml = calls && calls.calls && calls.calls.length ? '<div class="cc-calls"><h4>Calls from ' + esc(who("hos")) + " <small>" + esc(calls.date === (st.team && st.team.generated) ? "today" : "list from " + short(calls.date)) + "</small></h4>" + calls.calls.map(function (c) {
       var tel = (tens(c.phone)[0] || (c.phone || "").replace(/[^\d+]/g, "")), lead = leadFor(c), saved = st.callSaved[c.who];

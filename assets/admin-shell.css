@@ -614,7 +614,9 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-todo .cc-todo-add { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; }
 .cc-todo .cc-todo-form { display: flex; gap: 6px; margin-top: 6px; }
 .cc-todo .cc-todo-form input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--hq-line); border-radius: 8px; font: inherit; font-size: 13px; }
-.cc-todo li.cc-todo-gen { border-top: 1px dashed var(--hq-line); }
+.cc-todo li.cc-todo-gen { border-top: 0; border-bottom: 1px dashed var(--hq-line); }
+.cc-todo li.cc-todo-gen .cc-todo-form { margin-top: 0; }
+.cc-todo li.cc-todo-gen .cc-todo-note { display: block; margin-top: 6px; }
 .cc-calls { display: grid; gap: 8px; }
 .cc-call { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; background: var(--hq-bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .cc-call small { display: block; color: var(--hq-ink-2); margin-top: 1px; }
