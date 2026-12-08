@@ -42,6 +42,56 @@
   j(HQ.TRACKER + "/admin/campaigns?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.lines = r.lines || []; draw(); }).catch(function () { st.lines = []; draw(); });
   j(HQ.SPOTS + "/api/admin/ads/summary?key=" + encodeURIComponent(HQ.key)).then(function (r) { st.ads = r.cards || []; draw(); }).catch(function () { st.ads = []; draw(); });
   j(HQ.TRACKER + "/visitors?v=" + Date.now()).then(function (r) { st.vis = r; draw(); }).catch(function () {});
+  // ---- Call log (2026-12-08): each call on Todd's list can be logged straight onto its lead (POST /leads logActivity,
+  // the same save as the Leads page's "Log activity"), so the result, notes, next step and follow-up land in the tracker. ----
+  var OUTCOMES = ["Talked - interested", "Talked - not interested", "Talked - call back", "Left voicemail", "No answer", "Gatekeeper - call back", "Wrong number"];
+  st.leads = null; st.statuses = []; st.callOpen = null; st.callDraft = {}; st.callSaved = {};
+  function leadsApi(fn) {
+    var args = [].slice.call(arguments, 1);
+    return fetch(HQ.TRACKER + "/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fn: fn, args: args, key: HQ.key }) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Something went wrong."); return d.result; }); });
+  }
+  function leadObj(H, r) { var o = { id: r.row }; H.forEach(function (h, i) { o[h] = r.v[i] || ""; }); return o; }
+  function loadLeads() {
+    return leadsApi("getData").then(function (d) {
+      st.leadH = d.headers; st.leads = d.rows.map(function (r) { return leadObj(d.headers, r); });
+      st.statuses = (d.statuses || []).map(function (x) { return x.name; }); st.leadToday = d.today; draw();
+    }).catch(function () { st.leads = []; draw(); });
+  }
+  loadLeads();
+  function dkey(n) { return String(n || "").toLowerCase().replace(/\b(the|inc|llc|co)\b/g, "").replace(/[^a-z0-9]/g, ""); }
+  function tens(t) { return (String(t || "").match(/\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g) || []).map(function (x) { return x.replace(/\D/g, "").slice(-10); }); }
+  function leadById(id) { return (st.leads || []).filter(function (l) { return String(l.id) === String(id); })[0] || null; }
+  // Which lead a call is about: the lead id if the list gives one, then the phone number, then the business name.
+  function leadFor(c) {
+    if (!st.leads) return null;
+    var key = c.who, pick = st.callDraft[key] && st.callDraft[key].lead;
+    if (pick) return leadById(pick);
+    if (c.lead) { var byId = leadById(c.lead); if (byId) return byId; }
+    var ph = tens(c.phone);
+    if (ph.length) { var m = st.leads.filter(function (l) { return tens(l.Phone).some(function (x) { return ph.indexOf(x) > -1; }); }); if (m.length === 1) return m[0]; }
+    var w = dkey(c.who);
+    var n = st.leads.filter(function (l) { var k = dkey(l.Business); return k.length >= 4 && w.indexOf(k) > -1; });
+    if (n.length > 1) { n.sort(function (a, b) { return dkey(b.Business).length - dkey(a.Business).length; }); }
+    return n[0] || null;
+  }
+  function addDays(n) { var t = new Date(); t.setDate(t.getDate() + n); return t.toLocaleDateString("en-CA"); }
+  function callForm(c, lead) {
+    var key = c.who, dr = st.callDraft[key] = st.callDraft[key] || {};
+    if (!dr.outcome) dr.outcome = OUTCOMES[0];
+    if (lead && !dr.filled) { dr.filled = true; if (dr.next == null) dr.next = lead["Next Step"]; if (dr.fu == null) dr.fu = String(lead["Follow-up Date"] || "").slice(0, 10); }
+    var opts = function (list, val, blank) { return (blank ? '<option value="">' + blank + "</option>" : "") + list.map(function (o) { return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); };
+    return '<div class="cc-calllog" data-call-form="' + esc(key) + '">' +
+      (lead ? '<p class="cc-calllog-lead">Saves to the lead <b>' + esc(lead.Business) + "</b> (#" + lead.id + ')' + (c.lead ? "" : ' · <a href="#" data-call-change>Not this one?</a>') + "</p>"
+        : '<label class="full">Which lead?<input list="cc-lead-names" data-cf="leadName" placeholder="Type the business name" value="' + esc(dr.leadName || "") + '"></label>') +
+      '<label>Result<select data-cf="outcome">' + opts(OUTCOMES, dr.outcome) + "</select></label>" +
+      '<label>Change status<select data-cf="status">' + opts(st.statuses, dr.status, "(leave as is)") + "</select></label>" +
+      '<label class="full">Notes from the call<textarea data-cf="note" rows="3" placeholder="What did they say? e.g. talked to Brittney, paying the link today">' + esc(dr.note) + "</textarea></label>" +
+      '<label class="full">Next step<input data-cf="next" value="' + esc(dr.next || "") + '" placeholder="e.g. Call back Thursday about the Jan 21 card"></label>' +
+      '<label>Follow up on<input type="date" data-cf="fu" value="' + esc(dr.fu || "") + '"></label>' +
+      '<span class="cc-calllog-quick"><button type="button" data-fu="1">Tomorrow</button><button type="button" data-fu="3">3 days</button><button type="button" data-fu="7">1 week</button><button type="button" data-fu="">No follow-up</button></span>' +
+      '<div class="cc-calllog-bar"><button type="button" class="hq-btn" data-call-save>Save to lead</button><button type="button" class="hq-btn ghost" data-call-cancel>Cancel</button></div></div>';
+  }
   // The Sales cockpit (its own section now) draws its headline and "Do today" list later; mirror them here when it does.
   var ckT = 0, ckSeen = "";
   function watchCockpit() {
@@ -135,9 +185,16 @@
       '<li class="cc-todo-gen" data-todo="todo:general"><span></span><div>' + notesHtml(notesOf("todo:general")) + noteBox("todo:general", null, "Anything else for the team?") + "</div><em></em></li>";
 
     var callsHtml = calls && calls.calls && calls.calls.length ? '<div class="cc-calls"><h4>Calls from ' + esc(who("hos")) + " <small>" + esc(calls.date === (st.team && st.team.generated) ? "today" : "list from " + short(calls.date)) + "</small></h4>" + calls.calls.map(function (c) {
-      var tel = (c.phone || "").replace(/[^\d+]/g, "");
-      return '<div class="cc-call"><div><b>' + esc(c.who) + "</b><small>" + esc(c.why) + "</small>" + (c.say ? '<q>' + esc(c.say.replace(/^"|"$/g, "")) + "</q>" : "") + "</div>" + (tel ? '<a class="hq-btn ghost" href="tel:' + tel + '">' + esc(c.phone) + "</a>" : "") + "</div>";
-    }).join("") + "</div>" : "";
+      var tel = (tens(c.phone)[0] || (c.phone || "").replace(/[^\d+]/g, "")), lead = leadFor(c), saved = st.callSaved[c.who];
+      var loggedToday = lead && st.leadToday && String(lead["Last Contacted"]).slice(0, 10) === st.leadToday;
+      var status = saved ? '<span class="cc-calllog-ok">Saved to ' + esc(saved.business) + ": " + esc(saved.outcome) + (saved.fu ? " · follow up " + short(saved.fu) : "") + "</span>"
+        : loggedToday ? '<span class="cc-calllog-ok">Logged today' + (lead["Phone Status"] ? ": " + esc(lead["Phone Status"]) : "") + "</span>" : "";
+      var open = st.callOpen === c.who;
+      return '<div class="cc-call' + (saved || loggedToday ? " cc-call-done" : "") + '" data-call="' + esc(c.who) + '"><div class="cc-call-main"><div><b>' + esc(c.who) + "</b><small>" + esc(c.why) + "</small>" + (c.say ? '<q>' + esc(c.say.replace(/^"|"$/g, "")) + "</q>" : "") + status + "</div>" +
+        '<div class="cc-call-act">' + (tel ? '<a class="hq-btn ghost" href="tel:' + tel + '">' + esc(c.phone) + "</a>" : "") +
+        (st.leads ? '<button type="button" class="hq-btn' + (open ? " ghost" : "") + '" data-call-open>' + (open ? "Close" : saved || loggedToday ? "Log again" : "Log call") + "</button>" : "") + "</div></div>" +
+        (open ? callForm(c, lead) : "") + "</div>";
+    }).join("") + '<datalist id="cc-lead-names">' + (st.leads || []).map(function (l) { return '<option value="' + esc(l.Business) + '">'; }).join("") + "</datalist></div>" : "";
 
     return '<section class="cc-needs"><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Needs you</h2><p>Approvals first, then your list. Everything else the team is handling.</p></div>' +
       '<div class="cc-needs-grid"><div class="cc-card cc-apps"><h3><span class="cc-count' + (open.length ? " hot" : "") + '">' + open.length + "</span>Waiting for your approval</h3>" + appHtml + ansHtml + "</div>" +
@@ -287,7 +344,7 @@
 
   function draw() {
     if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
-    var open = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
+    var open = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
     box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div></section>" + needsYou() + team() + work() + activityLog() + stamp();
   }
@@ -343,6 +400,26 @@
       st.decisions = st.decisions.filter(function (x) { return x.item !== uid; }); draw();
       return;
     }
+    var call = e.target.closest("[data-call]");
+    if (call && e.target.closest("[data-call-open],[data-call-cancel],[data-call-change],[data-fu],[data-call-save]")) {
+      e.preventDefault();
+      var ck = call.dataset.call, c = ((st.team && st.team.calls && st.team.calls.calls) || []).filter(function (x) { return x.who === ck; })[0], dr = st.callDraft[ck];
+      if (e.target.closest("[data-call-open]")) { st.callOpen = st.callOpen === ck ? null : ck; if (document.activeElement) document.activeElement.blur(); draw(); return; }
+      if (e.target.closest("[data-call-cancel]")) { st.callOpen = null; delete st.callDraft[ck]; if (document.activeElement) document.activeElement.blur(); draw(); return; }
+      if (e.target.closest("[data-call-change]")) { dr = st.callDraft[ck] = dr || {}; dr.lead = "none"; dr.filled = false; dr.next = dr.fu = null; draw(); return; }
+      var fu = e.target.closest("[data-fu]");
+      if (fu) { dr.fu = fu.dataset.fu === "" ? "" : addDays(+fu.dataset.fu); var di = call.querySelector('[data-cf="fu"]'); if (di) di.value = dr.fu; return; }
+      var lead = leadFor(c);
+      if (!lead) { HQ.toast("Pick which lead this call was with first."); var li = call.querySelector('[data-cf="leadName"]'); if (li) li.focus(); return; }
+      var sv = e.target.closest("[data-call-save]"); sv.disabled = true;
+      leadsApi("logActivity", lead.id, lead.Business, { type: "Call", outcome: dr.outcome, note: (dr.note || "").trim(), status: dr.status || "", nextStep: (dr.next || "").trim(), followUp: dr.fu || "" }).then(function (res) {
+        var fresh = leadObj(st.leadH, res); st.leads = st.leads.map(function (l) { return String(l.id) === String(fresh.id) ? fresh : l; });
+        st.callSaved[ck] = { business: lead.Business, outcome: dr.outcome, fu: dr.fu };
+        st.callOpen = null; delete st.callDraft[ck]; if (document.activeElement) document.activeElement.blur(); draw();
+        HQ.toast("Saved to " + lead.Business + "'s lead.");
+      }).catch(function (err) { sv.disabled = false; HQ.toast("Couldn't save: " + err.message); });
+      return;
+    }
     var f = e.target.closest("[data-filter]");
     if (f) { st.filter = f.dataset.filter; draw(); return; }
     var p = e.target.closest("[data-person]");
@@ -350,6 +427,14 @@
   });
   box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-todo-form input")) { e.preventDefault(); e.target.closest("[data-todo]").querySelector("[data-todo-send]").click(); return; } if (e.key === "Escape" && e.target.matches(".cc-todo-form input") && st.noteOpen) { st.noteOpen = null; e.target.blur(); draw(); } });
   box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
+  // Keep what Todd types in a call form, so a redraw never loses it.
+  function callField(e) {
+    var el = e.target.closest("[data-cf]"), form = el && el.closest("[data-call-form]"); if (!form) return;
+    var dr = st.callDraft[form.dataset.callForm] = st.callDraft[form.dataset.callForm] || {};
+    dr[el.dataset.cf] = el.value;
+    if (el.dataset.cf === "leadName") { var m = (st.leads || []).filter(function (l) { return l.Business === el.value; })[0]; if (m) { dr.lead = m.id; el.blur(); draw(); } }
+  }
+  box.addEventListener("input", callField); box.addEventListener("change", callField);
   box.addEventListener("focusout", function () { setTimeout(function () { if (!box.contains(document.activeElement)) draw(); }, 50); });
 
   function openPerson(id) {
