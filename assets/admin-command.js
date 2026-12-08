@@ -118,7 +118,8 @@
   function approvalsFrom(id) { return ((st.team && st.team.approvals) || []).filter(function (a) { return a.from === id && !answer(a.id); }); }
 
   // Todd's latest answer per approval id
-  function answer(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision !== "comment"; })[0] || null; }
+  // A "comment" on an approval is "Ask for changes" (2026-12-08); on a to-do it's just a note, so it doesn't answer it.
+  function answer(id) { return st.decisions.filter(function (x) { return x.item === id && (x.decision !== "comment" || id.indexOf("todo:") !== 0); })[0] || null; }
 
   // To-do items have no id in OPEN-ITEMS.md, so the id is made from the item's words (Rosie matches by the title).
   function todoId(text) { return "todo:" + String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70); }
@@ -163,14 +164,18 @@
       var f = member(a.from) || { name: a.from, id: a.from };
       return '<div class="cc-app" data-app="' + esc(a.id) + '"><div class="cc-app-main">' + avatar(f, 30) +
         '<div><div class="cc-app-from"><b>' + esc(f.name) + "</b> " + esc(f.title || "") + " · asked " + short(a.since) + (a.due ? " · decide by " + short(a.due) + " (" + when(a.due) + ")" : "") + "</div>" +
-        "<p>" + esc(a.what) + "</p>" + (a.where ? '<small class="cc-where">Details: ' + esc(a.where) + "</small>" : "") + "</div></div>" +
-        '<div class="cc-app-act"><input type="text" placeholder="Note for the team (optional)" aria-label="Note for the team" maxlength="600">' +
-        '<button type="button" class="hq-btn accent" data-decide="approved">Approve</button><button type="button" class="hq-btn ghost" data-decide="not-now">Not now</button></div></div>';
+        "<p>" + esc(a.what) + "</p>" + (a.where ? '<small class="cc-where">Details: ' + esc(a.where) + "</small>" : "") +
+        // Emails (2026-12-08): Todd reads the exact draft here. Approving the draft is his OK to send exactly that.
+        (a.draft ? '<details class="cc-draft"' + (st.draftOpen === a.id ? " open" : "") + ' data-draft="' + esc(a.id) + '"><summary>Read the draft</summary><div class="cc-draft-body">' + esc(a.draft) + "</div></details>" : "") + "</div></div>" +
+        '<div class="cc-app-act"><input type="text" placeholder="' + (a.draft ? "What should change? (needed for Ask for changes)" : "Note for the team (optional)") + '" aria-label="Note for the team" maxlength="600">' +
+        (a.draft ? '<button type="button" class="hq-btn accent" data-decide="approved">Approve &amp; send</button><button type="button" class="hq-btn" data-decide="comment">Ask for changes</button>'
+          : '<button type="button" class="hq-btn accent" data-decide="approved">Approve</button>') +
+        '<button type="button" class="hq-btn ghost" data-decide="not-now">Not now</button></div></div>';
     }).join("") : '<div class="cc-empty">' + (T ? "Nothing is waiting on your yes right now." : "Loading…") + "</div>";
 
     var ansHtml = answered.length ? '<details class="cc-answered"><summary>' + answered.length + " you've answered (Rosie picks these up within 5 minutes)</summary>" + answered.map(function (a) {
       var x = answer(a.id);
-      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? "Approved" : x.decision === "done" ? "Done" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos") + " (within 5 minutes)") + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
+      return '<div class="cc-ans"><span class="cc-pill ' + (x.decision === "approved" ? "ok" : "wait") + '">' + (x.decision === "approved" ? (a.draft ? "Approved to send" : "Approved") : x.decision === "done" ? "Done" : x.decision === "comment" ? "Changes asked" : "Not now") + "</span><span>" + esc(a.what) + (x.note ? ' <em>“' + esc(x.note) + "”</em>" : "") + "</span><small>" + (x.acked ? who(a.from) + " has it" : "Waiting for " + who("cos") + " (within 5 minutes)") + ' · <a href="#" data-undo="' + esc(a.id) + '">Change</a></small></div>';
     }).join("") + "</details>" : "";
 
     // Todd's to-do list (2026-12-07): the checkbox sends a "done" answer and "Note for the team" sends a "comment",
@@ -354,7 +359,10 @@
   }
 
   // ---- Clicks ----
-  box.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("cc-log")) st.logOpen = e.target.open; }, true);
+  box.addEventListener("toggle", function (e) {
+    if (e.target.classList && e.target.classList.contains("cc-log")) st.logOpen = e.target.open;
+    if (e.target.classList && e.target.classList.contains("cc-draft")) st.draftOpen = e.target.open ? e.target.dataset.draft : (st.draftOpen === e.target.dataset.draft ? null : st.draftOpen);
+  }, true);
   box.addEventListener("click", function (e) {
     if (e.target.closest("[data-open-log]")) {
       e.preventDefault(); st.logOpen = true; draw();
@@ -365,11 +373,12 @@
     if (btn) {
       var row = btn.closest("[data-app]"), id = row.dataset.app, a = st.team.approvals.filter(function (x) { return x.id === id; })[0];
       var note = row.querySelector("input").value.trim();
+      if (btn.dataset.decide === "comment" && !note) { HQ.toast("Type what should change first."); row.querySelector("input").focus(); return; }
       [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = true; });
       HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: id, title: a ? a.what.slice(0, 200) : "", decision: btn.dataset.decide, note: note }).then(function (r) {
         st.decisions.unshift({ id: r.id, item: id, decision: btn.dataset.decide, note: note, decided_at: r.decided_at, acked: 0 });
         row.querySelector("input").blur(); draw();
-        HQ.toast(btn.dataset.decide === "approved" ? "Approved. " + who("cos") + " picks it up within 5 minutes." : "Got it: not now. " + who("cos") + " lets them know within 5 minutes.");
+        HQ.toast(btn.dataset.decide === "comment" ? "Sent your changes. " + who(a ? a.from : "cos") + " revises the draft and brings it back for your OK." : btn.dataset.decide === "approved" ? (a && a.draft ? "Approved. " + who(a.from) + " sends exactly this draft." : "Approved. " + who("cos") + " picks it up within 5 minutes.") : "Got it: not now. " + who("cos") + " lets them know within 5 minutes.");
       }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); [].forEach.call(row.querySelectorAll("button"), function (b) { b.disabled = false; }); });
       return;
     }

@@ -790,3 +790,8 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-log-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .cc-log-h small { color: var(--hq-ink-2); }
 .cc-log-text { white-space: pre-wrap; font-size: 14px; line-height: 1.5; max-height: 320px; overflow: auto; }
+
+/* 2026-12-08: email approvals show the exact draft */
+.cc-draft { margin-top: 8px; }
+.cc-draft summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--hq-accent); }
+.cc-draft-body { margin-top: 8px; max-height: 420px; overflow: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: #fff; border: 1px solid var(--hq-line); border-radius: 9px; padding: 12px 14px; }
