@@ -66,7 +66,14 @@
       var slugs = dir.filter(function (x) { return !x.sample; }).map(slugOf).join(",");
       return fetch(API + "/stats/all?key=" + encodeURIComponent(adminKey) + "&slugs=" + slugs);
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.error) return fail("That admin link is not valid.");
+      if (d.error) {
+        // Old admin key (it was changed, or an old ?admin= bookmark): forget it and reload once into the sign-in path,
+        // which asks the tracker for the current key. The retry flag stops a reload loop.
+        var retried = false; try { retried = sessionStorage.getItem("cvs_admin_retry") === "1"; sessionStorage.removeItem("cvs_admin"); } catch (e) {}
+        if (!retried) { try { sessionStorage.setItem("cvs_admin_retry", "1"); } catch (e) {} q.delete("admin"); location.replace(location.pathname + (q.toString() ? "?" + q : "") + location.hash); return; }
+        return fail('That admin link is not valid. Site admin? Close this tab and <a href="' + location.pathname + '">open HQ again</a> to sign in.');
+      }
+      try { sessionStorage.removeItem("cvs_admin_retry"); } catch (e) {}
       var base = location.href.split("?")[0], info = {};
       dir.forEach(function (x) { if (!x.sample) info[slugOf(x)] = x; });
       var all = d.businesses.map(function (b) { var x = info[b.slug] || {}; b.name = nameOf(b.slug); b.city = x.city || ""; b.premium = !!(x.premium || x.featured); b.postcard = !!x.postcard; b.claimed = !!x.claimed; b.pub = !!x.public; return b; });
