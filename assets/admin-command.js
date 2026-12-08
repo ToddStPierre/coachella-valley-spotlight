@@ -190,9 +190,13 @@
       var status = saved ? '<span class="cc-calllog-ok">Saved to ' + esc(saved.business) + ": " + esc(saved.outcome) + (saved.fu ? " · follow up " + short(saved.fu) : "") + "</span>"
         : loggedToday ? '<span class="cc-calllog-ok">Logged today' + (lead["Phone Status"] ? ": " + esc(lead["Phone Status"]) : "") + "</span>" : "";
       var open = st.callOpen === c.who;
-      return '<div class="cc-call' + (saved || loggedToday ? " cc-call-done" : "") + '" data-call="' + esc(c.who) + '"><div class="cc-call-main"><div><b>' + esc(c.who) + "</b><small>" + esc(c.why) + "</small>" + (c.say ? '<q>' + esc(c.say.replace(/^"|"$/g, "")) + "</q>" : "") + status + "</div>" +
-        '<div class="cc-call-act">' + (tel ? '<a class="hq-btn ghost" href="tel:' + tel + '">' + esc(c.phone) + "</a>" : "") +
+      // Line 1: who, then the number and Log call on the right. Line 2 on: why, what to say, any other numbers, what was logged.
+      var nums = tens(c.phone), shown = nums.length ? "(" + nums[0].slice(0, 3) + ") " + nums[0].slice(3, 6) + "-" + nums[0].slice(6) : c.phone;
+      var extra = nums.length && String(c.phone).replace(/\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/, "").replace(/[\s()]/g, "") ? c.phone : "";
+      return '<div class="cc-call' + (saved || loggedToday ? " cc-call-done" : "") + '" data-call="' + esc(c.who) + '"><div class="cc-call-top"><b>' + esc(c.who) + "</b>" +
+        '<div class="cc-call-act">' + (tel ? '<a class="hq-btn ghost" href="tel:' + tel + '" title="' + esc(c.phone) + '">' + esc(shown) + "</a>" : "") +
         (st.leads ? '<button type="button" class="hq-btn' + (open ? " ghost" : "") + '" data-call-open>' + (open ? "Close" : saved || loggedToday ? "Log again" : "Log call") + "</button>" : "") + "</div></div>" +
+        '<div class="cc-call-body">' + (extra ? '<small class="cc-call-phones">Phone: ' + esc(extra) + "</small>" : "") + "<small>" + esc(c.why) + "</small>" + (c.say ? '<q>' + esc(c.say.replace(/^"|"$/g, "")) + "</q>" : "") + status + "</div>" +
         (open ? callForm(c, lead) : "") + "</div>";
     }).join("") + '<datalist id="cc-lead-names">' + (st.leads || []).map(function (l) { return '<option value="' + esc(l.Business) + '">'; }).join("") + "</datalist></div>" : "";
 

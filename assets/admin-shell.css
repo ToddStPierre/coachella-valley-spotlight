@@ -622,8 +622,11 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-call .hq-btn { white-space: nowrap; flex: none; }
 /* 2026-12-08: log a call onto its lead from the call list */
 .cc-call { flex-direction: column; align-items: stretch; }
-.cc-call-main { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
-.cc-call-act { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; }
+.cc-call-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.cc-call-top > b { min-width: 0; }
+.cc-call-act { display: flex; gap: 6px; align-items: center; flex: none; }
+.cc-call-body { margin-top: 4px; }
+.cc-call-phones { font-weight: 600; }
 .cc-call-done { box-shadow: inset 3px 0 0 #2f7a5d; }
 .cc-calllog-ok { display: block; margin-top: 5px; font-size: 12px; font-weight: 600; color: #2f7a5d; }
 .cc-calllog { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hq-line); }
@@ -636,7 +639,7 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-calllog-quick button { font: inherit; font-size: 12px; background: #fff; border: 1px solid var(--hq-line); border-radius: 99px; padding: 4px 10px; cursor: pointer; }
 .cc-calllog-quick button:hover { border-color: var(--hq-accent); }
 .cc-calllog-bar { display: flex; gap: 8px; }
-@media (max-width: 700px) { .cc-calllog { grid-template-columns: 1fr; } .cc-call-main { flex-direction: column; } .cc-call-act { flex-direction: row; } }
+@media (max-width: 700px) { .cc-calllog { grid-template-columns: 1fr; } .cc-call-top { flex-wrap: wrap; } }
 .cc-live { display: grid; gap: 6px; }
 .cc-live a { display: flex; gap: 9px; align-items: center; font-size: 13px; color: var(--hq-ink); text-decoration: none; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--hq-line); }
 .cc-live a:hover { border-color: var(--hq-accent); }
