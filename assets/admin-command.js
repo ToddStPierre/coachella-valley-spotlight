@@ -289,7 +289,7 @@
     if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
     var open = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
-    box.innerHTML = '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, the cards being sold right now, and the directory. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div>" + statsStrip() + "</section>" + needsYou() + team() + work() + activityLog() + stamp();
+    box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div></section>" + needsYou() + team() + work() + activityLog() + stamp();
   }
 
   // ---- Clicks ----
