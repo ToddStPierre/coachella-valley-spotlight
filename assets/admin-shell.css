@@ -614,6 +614,13 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-todo .cc-todo-add { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; }
 .cc-todo .cc-todo-form { display: flex; gap: 6px; margin-top: 6px; }
 .cc-todo .cc-todo-form input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--hq-line); border-radius: 8px; font: inherit; font-size: 13px; }
+.cc-todo .cc-attach { cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; }
+.cc-todo .cc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-todo .cc-chips:not(:empty) { margin-top: 6px; }
+.cc-todo .cc-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 8px; border: 1px solid var(--hq-line); border-radius: 999px; font-size: 12px; background: #fbf9f6; }
+.cc-todo .cc-chip small { color: var(--hq-ink-3); }
+.cc-todo .cc-chip button { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; color: var(--hq-ink-3); padding: 0 4px; }
+.cc-todo .cc-file { white-space: nowrap; font-weight: 600; }
 .cc-todo li.cc-todo-gen { border-top: 0; border-bottom: 1px dashed var(--hq-line); }
 .cc-todo li.cc-todo-gen .cc-todo-form { margin-top: 0; }
 .cc-todo li.cc-todo-gen .cc-todo-note { display: block; margin-top: 6px; }

@@ -15,7 +15,7 @@
   var box = document.createElement("div"); box.id = "cc-admin";
   document.getElementById("st-out").before(box);
 
-  var st = { team: null, published: null, decisions: [], lines: null, board: null, ads: null, err: null, filter: "all" };
+  var st = { team: null, published: null, decisions: [], lines: null, board: null, ads: null, err: null, filter: "all", attach: {} };
   var DAY = 864e5;
   function today() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
   function d(s) { return s ? new Date(s + "T12:00:00") : null; }
@@ -126,15 +126,44 @@
   function doneOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "done"; })[0] || null; }
   // Only notes Rosie hasn't picked up yet (Todd, 2026-12-08: once she has it, it leaves the list).
   function notesOf(id) { return st.decisions.filter(function (x) { return x.item === id && x.decision === "comment" && !x.acked; }).slice().reverse(); }
+  // Files on a note (2026-12-08): kept by the tracker; the link opens it with the admin key.
+  var FILE_MAX = 10 * 1024 * 1024;
+  function fileUrl(f) { return HQ.TRACKER + "/admin/team/file?id=" + f.id + "&key=" + encodeURIComponent(HQ.key); }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function filesHtml(files) {
+    return (files || []).map(function (f) { return ' <a class="cc-file" href="' + fileUrl(f) + '" target="_blank" rel="noopener">&#128206; ' + esc(f.name) + "</a>"; }).join("");
+  }
+  function chipsHtml(id) {
+    return (st.attach[id] || []).map(function (f, i) { return '<span class="cc-chip">&#128206; ' + esc(f.name || "pasted image") + " <small>" + kb(f.size) + '</small><button type="button" data-todo-unattach="' + i + '" aria-label="Remove file">&times;</button></span>'; }).join("");
+  }
+  function addFiles(id, list) {
+    var cur = (st.attach[id] || []).slice();
+    [].forEach.call(list || [], function (f) { if (cur.length < 5) cur.push(f); else HQ.toast("Up to 5 files at a time."); });
+    if (cur.reduce(function (t, f) { return t + f.size; }, 0) > FILE_MAX) HQ.toast("That's too big. Files can be 10 MB in all.");
+    else st.attach[id] = cur;
+    var el = box.querySelector('[data-todo="' + id + '"] .cc-chips'); if (el) el.innerHTML = chipsHtml(id);
+  }
+  function readFiles(files) {
+    return Promise.all((files || []).map(function (f) {
+      return new Promise(function (ok, bad) {
+        var r = new FileReader();
+        r.onload = function () { ok({ name: f.name || "pasted-image.png", type: f.type || "", data: String(r.result).split(",")[1] || "" }); };
+        r.onerror = function () { bad(new Error("Couldn't read " + f.name)); };
+        r.readAsDataURL(f);
+      });
+    }));
+  }
   function notesHtml(list) {
     return list.map(function (n) {
-      return '<small class="cc-todo-note"><b>You:</b> ' + esc(n.note) + " <i>" + short(n.decided_at.slice(0, 10)) + " · " + (n.acked ? who("cos") + " has it" : who("cos") + " picks it up within 5 minutes" + ' · <a href="#" data-todo-undo="' + n.id + '">Undo</a>') + "</i></small>";
+      return '<small class="cc-todo-note"><b>You:</b> ' + esc(n.note) + filesHtml(n.files) + " <i>" + short(n.decided_at.slice(0, 10)) + " · " + (n.acked ? who("cos") + " has it" : who("cos") + " picks it up within 5 minutes" + ' · <a href="#" data-todo-undo="' + n.id + '">Undo</a>') + "</i></small>";
     }).join("");
   }
   function noteBox(id, d, ph) {
     if (d) return "";
     if (st.noteOpen !== id && id !== "todo:general") return '<a href="#" class="cc-todo-add" data-todo-note>Note for the team</a>';
-    return '<span class="cc-todo-form"><input type="text" maxlength="600" placeholder="' + esc(ph || "What should the team do?") + '" aria-label="Note for the team"><button type="button" class="hq-btn sm" data-todo-send>Send</button></span>';
+    return '<span class="cc-todo-form"><input type="text" maxlength="600" placeholder="' + esc(ph || "What should the team do?") + '" aria-label="Note for the team">' +
+      '<label class="hq-btn sm ghost cc-attach" title="Attach a file or screenshot (you can also paste one into the box)">&#128206; Attach<input type="file" multiple data-todo-file hidden></label>' +
+      '<button type="button" class="hq-btn sm" data-todo-send>Send</button></span><span class="cc-chips">' + chipsHtml(id) + "</span>";
   }
 
   // ---- 1. Needs you ----
@@ -385,6 +414,8 @@
       return;
     }
     var tli = e.target.closest("[data-todo]");
+    var unat = e.target.closest("[data-todo-unattach]");
+    if (tli && unat) { e.preventDefault(); (st.attach[tli.dataset.todo] || []).splice(+unat.dataset.todoUnattach, 1); addFiles(tli.dataset.todo, []); return; }
     if (tli && e.target.closest("[data-todo-done],[data-todo-note],[data-todo-send],[data-todo-undo]")) {
       e.preventDefault();
       var tid = tli.dataset.todo, title = (tli.querySelector(":scope > div > b") || {}).textContent || "General note";
@@ -396,15 +427,19 @@
         }).catch(function (err) { HQ.toast(err.message); });
         return;
       }
-      var isDone = !!e.target.closest("[data-todo-done]"), input = tli.querySelector("input"), note = input ? input.value.trim() : "";
-      if (!isDone && !note) { if (input) input.focus(); return; }
-      var ctl = e.target.closest("button"); if (ctl) ctl.disabled = true;
-      HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: tid, title: title.slice(0, 200), decision: isDone ? "done" : "comment", note: note }).then(function (r) {
-        st.decisions.unshift({ id: r.id, item: tid, title: title, decision: isDone ? "done" : "comment", note: note, decided_at: r.decided_at, acked: 0 });
+      var isDone = !!e.target.closest("[data-todo-done]"), input = tli.querySelector(".cc-todo-form input[type=text]"), note = input ? input.value.trim() : "";
+      var att = isDone ? [] : (st.attach[tid] || []);
+      if (!isDone && !note && !att.length) { if (input) input.focus(); return; }
+      var ctl = e.target.closest("button"); if (ctl) { ctl.disabled = true; if (att.length) ctl.textContent = "Uploading…"; }
+      readFiles(att).then(function (files) {
+        return HQ.post(HQ.TRACKER, "/admin/team", { op: "decide", id: tid, title: title.slice(0, 200), decision: isDone ? "done" : "comment", note: note, files: files });
+      }).then(function (r) {
+        st.decisions.unshift({ id: r.id, item: tid, title: title, decision: isDone ? "done" : "comment", note: note, decided_at: r.decided_at, acked: 0, files: r.files || [] });
+        if (!isDone) delete st.attach[tid];
         if (input) { input.value = ""; input.blur(); }
         st.noteOpen = null; draw();
         HQ.toast(isDone ? "Marked done. " + who("cos") + " takes it off your list within 5 minutes." : "Sent. " + who("cos") + " picks it up within 5 minutes and hands it to the right person.");
-      }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); if (ctl) ctl.disabled = false; });
+      }).catch(function (err) { HQ.toast("Couldn't save: " + err.message); if (ctl) { ctl.disabled = false; if (att.length) ctl.textContent = "Send"; } });
       return;
     }
     var undo = e.target.closest("[data-undo]");
@@ -439,6 +474,14 @@
     if (f) { st.filter = f.dataset.filter; draw(); return; }
     var p = e.target.closest("[data-person]");
     if (p) openPerson(p.dataset.person);
+  });
+  box.addEventListener("change", function (e) {
+    if (!e.target.matches("[data-todo-file]")) return;
+    var li = e.target.closest("[data-todo]"); addFiles(li.dataset.todo, e.target.files); e.target.value = "";
+  });
+  box.addEventListener("paste", function (e) {
+    if (!e.target.matches(".cc-todo-form input[type=text]") || !e.clipboardData || !e.clipboardData.files.length) return;
+    e.preventDefault(); addFiles(e.target.closest("[data-todo]").dataset.todo, e.clipboardData.files);
   });
   box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-todo-form input")) { e.preventDefault(); e.target.closest("[data-todo]").querySelector("[data-todo-send]").click(); return; } if (e.key === "Escape" && e.target.matches(".cc-todo-form input") && st.noteOpen) { st.noteOpen = null; e.target.blur(); draw(); } });
   box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
