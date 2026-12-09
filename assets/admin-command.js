@@ -312,7 +312,13 @@
     return '<div class="cc-card cc-accts"><h3>Money set aside <span class="cc-accts-by">kept by Mac</span></h3>' +
       '<p class="cc-accts-note">What\'s in each account is what you\'ve told Mac you moved. Tell him each time you put money in or take it out.</p>' +
       groups.map(function (g) {
-        return '<div class="cc-accts-g"><h4>' + esc(g.name) + '</h4><div class="cc-accts-row">' + g.list.map(function (a) {
+        var sx = A.stripe && /More Views Pro/.test(g.name) ? A.stripe : null;
+        var stripeTile = sx ? '<div class="cc-acct cc-acct-stripe"><div class="cc-acct-h"><b>Stripe</b><span class="cc-pill idle">As of ' + short(sx.as_of) + "</span></div>" +
+          '<div class="cc-acct-bal">' + money2(sx.available) + "</div>" +
+          '<div class="cc-acct-sh">Payments ' + money2(sx.payments_available) + ' ready to pay out' + (sx.payments_pending ? " + <b>" + money2(sx.payments_pending) + "</b> arriving " + short(sx.pending_date) : "") +
+          '<small>Stripe money account ' + money2(sx.money_account_available) + (sx.money_account_outbound_pending ? " (" + money2(sx.money_account_outbound_pending) + " going out)" : "") + "</small></div>" +
+          '<small class="cc-acct-p">Before the split into Card costs, Tax and Profit. Hosting clients pay into this account too. Ask Mac to refresh it.</small></div>' : "";
+        return '<div class="cc-accts-g"><h4>' + esc(g.name) + '</h4><div class="cc-accts-row">' + stripeTile + g.list.map(function (a) {
           var gap = a.should != null ? Math.round((a.balance - a.should) * 100) / 100 : null;
           var state = !a.opened ? '<span class="cc-pill wait">Not opened yet</span>' : gap == null ? "" : gap >= 0 ? '<span class="cc-pill ok">On track</span>' : '<span class="cc-pill wait">Short ' + money2(-gap) + "</span>";
           return '<div class="cc-acct"><div class="cc-acct-h"><b>' + esc(a.name) + "</b>" + state + "</div>" +
