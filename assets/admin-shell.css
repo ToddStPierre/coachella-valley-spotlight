@@ -818,3 +818,4 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-acct-sh { font-size: 13px; }
 .cc-acct-sh small { display: block; color: #8a7d70; font-size: 12px; margin-top: 2px; }
 .cc-acct-p { display: block; margin-top: 8px; color: #8a7d70; font-size: 12px; line-height: 1.4; }
+.cc-acct-loan { color: #a8640f; }
