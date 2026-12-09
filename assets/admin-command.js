@@ -305,6 +305,21 @@
 
   // ---- The CFO's set-aside accounts (01-plan/cfo/accounts.json via the team snapshot; Todd 2026-12-08) ----
   function money2(n) { return (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  // Card costs: Todd pays printing and postage straight from Stripe (2026-12-08), so this tile lists each card's bills.
+  function cardCostsTile(a) {
+    var cards = [];
+    a.bills.forEach(function (b) { var c = cards.filter(function (x) { return x.card === b.card && x.mail === b.mail; })[0]; if (!c) { c = { card: b.card, mail: b.mail, list: [] }; cards.push(c); } c.list.push(b); });
+    var pill = a.to_pay > 0 ? '<span class="cc-pill wait">To pay ' + money2(a.to_pay) + "</span>" : '<span class="cc-pill ok">All paid</span>';
+    return '<div class="cc-acct cc-acct-cards"><div class="cc-acct-h"><b>' + esc(a.name) + "</b>" + pill + "</div>" +
+      '<div class="cc-acct-bal">' + money2(a.to_pay) + '<small class="cc-acct-unit"> still to pay</small></div>' +
+      (cards.length ? cards.map(function (c) {
+        return '<div class="cc-bills"><div class="cc-bills-h">' + esc(c.card) + " &middot; mails " + short(c.mail) + "</div>" + c.list.map(function (b) {
+          return '<div class="cc-bill' + (b.paid ? " paid" : "") + '"><span>' + (b.paid ? "&#10003; " : "&#9675; ") + esc(b.what) + "</span><b>" + money2(b.amount) + "</b><small>" +
+            (b.paid ? "Paid" + (b.from ? " from " + esc(b.from) : "") + " " + short(b.date) : "Due " + short(b.date) + (b.from ? ", from " + esc(b.from) : "")) + "</small></div>";
+        }).join("") + "</div>";
+      }).join("") : '<div class="cc-acct-sh">No card bills right now.</div>') +
+      '<small class="cc-acct-p">Printing and postage for the cards in the mail now. Paid straight from Stripe.' + (a.paid_out ? " " + money2(a.paid_out) + " paid so far." : "") + "</small></div>";
+  }
   function accountsCard() {
     var A = st.team && st.team.accounts; if (!A || !A.accounts) return "";
     var groups = [];
@@ -320,6 +335,7 @@
           (sx.loan ? '<small class="cc-acct-p cc-acct-loan">Stripe Capital loan: about <b>' + money2(sx.loan.principal_left_about) + "</b> of " + money2(sx.loan.principal) + " left, plus a flat fee. " + sx.loan.withhold_rate_pct + "% of every payment goes to it.</small>" : "") +
           '<small class="cc-acct-p">Before the split into Card costs, Tax and Profit. Hosting clients pay into this account too. Ask Mac to refresh it.</small></div>' : "";
         return '<div class="cc-accts-g"><h4>' + esc(g.name) + '</h4><div class="cc-accts-row">' + stripeTile + g.list.map(function (a) {
+          if (a.bills) return cardCostsTile(a);
           var gap = a.should != null ? Math.round((a.balance - a.should) * 100) / 100 : null;
           var state = !a.opened ? '<span class="cc-pill wait">Not opened yet</span>' : gap == null ? "" : gap >= 0 ? '<span class="cc-pill ok">On track</span>' : '<span class="cc-pill wait">Short ' + money2(-gap) + "</span>";
           return '<div class="cc-acct"><div class="cc-acct-h"><b>' + esc(a.name) + "</b>" + state + "</div>" +

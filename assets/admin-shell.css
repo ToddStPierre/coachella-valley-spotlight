@@ -819,3 +819,9 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-acct-sh small { display: block; color: #8a7d70; font-size: 12px; margin-top: 2px; }
 .cc-acct-p { display: block; margin-top: 8px; color: #8a7d70; font-size: 12px; line-height: 1.4; }
 .cc-acct-loan { color: #a8640f; }
+.cc-acct-unit { font-family: inherit; font-size: 12px; font-weight: 500; color: #8a7d70; letter-spacing: 0; }
+.cc-bills { margin-top: 6px; }
+.cc-bills-h { font-size: 12px; font-weight: 650; color: #6f6359; margin-bottom: 4px; }
+.cc-bill { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: 13px; padding: 3px 0; border-top: 1px dashed var(--hq-line); }
+.cc-bill small { grid-column: 1 / -1; color: #8a7d70; font-size: 11.5px; }
+.cc-bill.paid span, .cc-bill.paid b { color: var(--hq-green); }
