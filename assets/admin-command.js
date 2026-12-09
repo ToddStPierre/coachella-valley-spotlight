@@ -303,6 +303,26 @@
     }).join("") + "</div>";
   }
 
+  // ---- The CFO's set-aside accounts (01-plan/cfo/accounts.json via the team snapshot; Todd 2026-12-08) ----
+  function money2(n) { return (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function accountsCard() {
+    var A = st.team && st.team.accounts; if (!A || !A.accounts) return "";
+    var groups = [];
+    A.accounts.forEach(function (a) { var g = groups.filter(function (x) { return x.name === a.group; })[0]; if (!g) { g = { name: a.group, list: [] }; groups.push(g); } g.list.push(a); });
+    return '<div class="cc-card cc-accts"><h3>Money set aside <span class="cc-accts-by">kept by Mac</span></h3>' +
+      '<p class="cc-accts-note">What\'s in each account is what you\'ve told Mac you moved. Tell him each time you put money in or take it out.</p>' +
+      groups.map(function (g) {
+        return '<div class="cc-accts-g"><h4>' + esc(g.name) + '</h4><div class="cc-accts-row">' + g.list.map(function (a) {
+          var gap = a.should != null ? Math.round((a.balance - a.should) * 100) / 100 : null;
+          var state = !a.opened ? '<span class="cc-pill wait">Not opened yet</span>' : gap == null ? "" : gap >= 0 ? '<span class="cc-pill ok">On track</span>' : '<span class="cc-pill wait">Short ' + money2(-gap) + "</span>";
+          return '<div class="cc-acct"><div class="cc-acct-h"><b>' + esc(a.name) + "</b>" + state + "</div>" +
+            '<div class="cc-acct-bal">' + money2(a.balance) + "</div>" +
+            (a.should != null ? '<div class="cc-acct-sh">Should have <b>' + money2(a.should) + '</b><small>' + esc(a.why) + "</small></div>" : "") +
+            '<small class="cc-acct-p">' + esc(a.purpose) + (a.last ? " Last: " + money2(+a.last.amount) + " on " + short(a.last.date) + "." : "") + "</small></div>";
+        }).join("") + "</div></div>";
+      }).join("") + "</div>";
+  }
+
   function statsStrip() {
     var dir = HQ.dir(), places = dir.filter(function (b) { return b.public; }).length, biz = dir.length - places;
     var prem = dir.filter(function (b) { return b.premium || b.featured; }).length, pc = dir.filter(function (b) { return b.postcard; }).length, cl = dir.filter(function (b) { return b.claimed; }).length;
@@ -386,7 +406,7 @@
     if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
     var open = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
-    box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + "</div></section>" + needsYou() + team() + work() + activityLog() + stamp();
+    box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + accountsCard() + "</div></section>" + needsYou() + team() + work() + activityLog() + stamp();
   }
 
   // ---- Clicks ----
