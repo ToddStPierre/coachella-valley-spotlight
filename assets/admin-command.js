@@ -316,7 +316,7 @@
         var stripeTile = sx ? '<div class="cc-acct cc-acct-stripe"><div class="cc-acct-h"><b>Stripe</b><span class="cc-pill idle">As of ' + short(sx.as_of) + "</span></div>" +
           '<div class="cc-acct-bal">' + money2(sx.available) + "</div>" +
           '<div class="cc-acct-sh">Payments ' + money2(sx.payments_available) + ' ready to pay out' + (sx.payments_pending ? " + <b>" + money2(sx.payments_pending) + "</b> arriving " + short(sx.pending_date) : "") +
-          '<small>Stripe money account ' + money2(sx.money_account_available) + (sx.money_account_outbound_pending ? " (" + money2(sx.money_account_outbound_pending) + " going out)" : "") + "</small></div>" +
+          '<small>Stripe money account ' + money2(sx.money_account_available) + (sx.money_account_outbound_pending ? " (" + money2(sx.money_account_outbound_pending) + " going out" + (sx.money_account_outbound_note ? ": " + esc(sx.money_account_outbound_note.split(";")[0]) : "") + ")" : "") + "</small></div>" +
           (sx.loan ? '<small class="cc-acct-p cc-acct-loan">Stripe Capital loan: about <b>' + money2(sx.loan.principal_left_about) + "</b> of " + money2(sx.loan.principal) + " left, plus a flat fee. " + sx.loan.withhold_rate_pct + "% of every payment goes to it.</small>" : "") +
           '<small class="cc-acct-p">Before the split into Card costs, Tax and Profit. Hosting clients pay into this account too. Ask Mac to refresh it.</small></div>' : "";
         return '<div class="cc-accts-g"><h4>' + esc(g.name) + '</h4><div class="cc-accts-row">' + stripeTile + g.list.map(function (a) {
