@@ -38,7 +38,7 @@
     companyUrl: "https://moreviews.pro",
     // The other areas, for "Also from More Views Pro" in the footer. Shown only once live is true.
     otherAreas: [
-      { id: "pass", name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: false }
+      { id: "pass", name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: true }
     ]
   };
   if (typeof module !== "undefined" && module.exports) module.exports = SITE;

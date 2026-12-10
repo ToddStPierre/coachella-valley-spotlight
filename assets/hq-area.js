@@ -11,7 +11,7 @@
   if (!window.HQ_PAGE) return;
   var AREAS = {
     cv: { name: "Coachella Valley Spotlight", url: "https://coachellavalleyspotlight.com", live: true },
-    pass: { name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: false } // live: true once the site is up
+    pass: { name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: true } // live since 2026-12-09
   };
   var WORKERS = ["https://cvs-tracker.toddstpierre.workers.dev", "https://local-spotlight-reservations.toddstpierre.workers.dev"];
   var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
