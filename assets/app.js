@@ -959,7 +959,8 @@
     }
     window.closePopup = closePopup; // referenced by the signup handler above, defined before this IIFE runs its course
     function escPopup(e) { if (e.key === "Escape") closePopup(); }
-    var CITIES = ["Palm Desert", "La Quinta", "Indio", "Indian Wells", "Rancho Mirage", "Cathedral City", "Palm Springs", "Coachella", "Desert Hot Springs", "Other"];
+    // Towns and wording follow data/site.js, so an area site asks about its own towns.
+    var CITIES = S.towns ? S.towns.concat("Other") : ["Palm Desert", "La Quinta", "Indio", "Indian Wells", "Rancho Mirage", "Cathedral City", "Palm Springs", "Coachella", "Desert Hot Springs", "Other"];
     function showPopup() {
       if (shown || document.querySelector(".popup-backdrop")) return;
       shown = true;
@@ -967,7 +968,7 @@
       o.innerHTML = '<div class="popup-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">' +
         '<button type="button" class="popup-close" aria-label="Close">&times;</button>' +
         '<span class="eyebrow"><span class="stripe-mini"></span>Before you go</span>' +
-        '<h3 id="pm-title">Get the valley&rsquo;s best deals, first.</h3>' +
+        '<h3 id="pm-title">Get ' + (S.region || "the valley") + '&rsquo;s best deals, first.</h3>' +
         '<p>Join the neighbors getting the week&rsquo;s best local deals, events and news. Free, no spam.</p>' +
         '<form class="form signup-form" data-signup="news" novalidate>' +
         '<label class="sr-only" for="pm-email">Email</label><input id="pm-email" name="email" type="email" placeholder="you@email.com" autocomplete="email" required>' +

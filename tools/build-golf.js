@@ -79,7 +79,7 @@ ${submitBand}
 ${exploreLinks(landing)}
 </main>
 ${footer}
-<script src="assets/app.js?v=20261203bot"></script>
+<script src="assets/app.js?v=20261209area"></script>
 <script>
 (function () {
   var q = document.getElementById("g-q"), city = document.getElementById("g-city"), acc = document.getElementById("g-access"), count = document.getElementById("g-count");
@@ -161,7 +161,7 @@ ${others.length ? `<section class="section" style="padding-top:0"><div class="wr
 ${exploreLinks(landing, c.city)}
 </main>
 ${footer}
-<script src="assets/app.js?v=20261203bot"></script>
+<script src="assets/app.js?v=20261209area"></script>
 </body>
 </html>`);
 }

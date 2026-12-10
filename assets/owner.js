@@ -1,6 +1,7 @@
 /* Owner dashboard: edit your own listing. Link = owner.html?b=<slug>&key=<dashboard key> */
 (function () {
-  var API = "https://cvs-tracker.toddstpierre.workers.dev";
+  var S = window.SITE || {}, S_NAME = S.name || "Coachella Valley Spotlight", S_URL = S.url || "https://coachellavalleyspotlight.com";
+  var API = S.tracker || "https://cvs-tracker.toddstpierre.workers.dev";
   var q = new URLSearchParams(location.search), slug = q.get("b") || "", key = q.get("key") || "";
   var out = document.getElementById("ow-out");
   var flash = "";
@@ -88,11 +89,11 @@
       html += '<fieldset class="full ow-offer"><legend>Special offer (shows on your listing and the Deals page)</legend>' +
         field("offer_title", "Offer headline", L.offer.title, { max: 60, ph: "10% off your first visit" }) +
         field("offer_expires", "Ends on (optional)", L.offer.expires, { type: "date", max: 10 }) +
-        field("offer_details", "Fine print", L.offer.details, { full: true, max: 220, ph: "New customers only. Mention Coachella Valley Spotlight." }) +
+        field("offer_details", "Fine print", L.offer.details, { full: true, max: 220, ph: "New customers only. Mention " + S_NAME + "." }) +
         '<small class="ow-help full">Clear the headline to remove the offer.</small></fieldset>';
     }
     html += '<div class="full"><button class="btn" type="submit">Save changes</button></div><p class="form-status" id="ow-msg" role="status"></p></form></div>';
-    html += '</div><aside class="ow-side">' + badgeCard() + '</aside></div>';
+    html += '</div><aside class="ow-side">' + (S.badge === false ? "" : badgeCard()) + '</aside></div>';
 
     if (L.premium) {
       html += '<h2 class="month-head"><span class="stripe-mini"></span>Photos</h2><div class="card" style="padding:28px">' +
@@ -103,7 +104,7 @@
         (L.gallery.length < 8 ? '<label class="btn btn-ghost" style="margin-top:12px">Add a photo<input type="file" id="ow-file" accept="image/jpeg,image/png,image/webp" hidden></label>' : '') +
         '<p class="form-status" id="ow-photo-msg" role="status">' + esc(flash) + '</p></div>';
       flash = "";
-    } else {
+    } else if (S.premium !== false) { // an area site without Premium (data/site.js) leaves this out
       html += '<div class="biz-band" style="margin-top:32px"><p style="color:#fff"><strong>Want photos, hours, a special offer and monthly stats?</strong><br>Premium is $49 a month or $438 a year, or free while you&rsquo;re on a Spotlight postcard.</p><a class="btn" href="advertise.html#plans">See Premium</a></div>';
     }
     out.innerHTML = html;
@@ -116,7 +117,7 @@
       a.download = L.slug + "-leads.csv"; document.body.appendChild(a); a.click(); a.remove();
     });
     wire(L);
-    badge(L);
+    if (S.badge !== false) badge(L); // the "Find us on" badge images are the valley's; an area without its own sets badge: false
   }
 
   // "Find us on Coachella Valley Spotlight" badge: copy-and-paste code for the owner's own website.
