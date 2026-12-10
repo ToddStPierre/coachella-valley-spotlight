@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..900,100;1,9..144,400..900,100&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=aa6b0e2b">
+<link rel="stylesheet" href="assets/style.css?v=a96ed6db">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://coachellavalleyspotlight.com/#org","name":"Coachella Valley Spotlight","url":"https://coachellavalleyspotlight.com/","telephone":"+1-760-422-5475","sameAs":["https://www.facebook.com/groups/coachellavalleyspotlight","https://www.instagram.com/coachellavalleyspotlight/","https://www.tiktok.com/@coachellavalleyspotlight","https://www.youtube.com/@CoachellaValleySpotlight"],"areaServed":{"@type":"Place","name":"Coachella Valley, California"},"description":"A local guide to the Coachella Valley: a free business directory, events calendar and local deals, plus the Spotlight shared postcard mailed to Palm Desert homes.","parentOrganization":{"@type":"Organization","name":"More Views Pro","legalName":"MoreViews Pro LLC","url":"https://moreviews.pro/"}},{"@type":"WebSite","@id":"https://coachellavalleyspotlight.com/#website","name":"Coachella Valley Spotlight","url":"https://coachellavalleyspotlight.com/","publisher":{"@id":"https://coachellavalleyspotlight.com/#org"}}]}</script>
 </head>
 <body class="home">
@@ -129,16 +129,22 @@
 </div>
 </div></section>
 
-<section class="h-sec" id="weekend"><div class="wrap">
-<div class="h-coming">
-<div class="h-head h-reveal"><div><p class="h-mono">On the calendar</p><h2>Coming up around the valley</h2><p class="h-sub">Markets, shows, games and more after this weekend.</p></div><span class="more-links"><a class="more" href="events#valley-calendar">Add to my calendar</a><a class="more" href="events">All events &rarr;</a></span></div>
-<div class="grid-2" data-when="after-weekend" data-list="events" data-limit="6"><noscript><div class="empty">Turn on JavaScript to see the listings.</div></noscript></div>
+<section class="nx-sec" id="weekend"><div class="wrap nx-split">
+<div class="nx-split-head">
+<h2>Events this week</h2>
+<p>Concerts, holiday lights, markets and nights out from <span data-nx="range">today through next week</span>. Every listing links to the details.</p>
+<a class="nx-link" href="events">See the full calendar</a>
 </div>
+<ul class="nx-rows" data-nx="events"><noscript><li class="nx-empty">Turn on JavaScript to see this week's events, or <a href="events">open the calendar</a>.</li></noscript></ul>
 </div></section>
 
-<section class="h-deals" id="deals"><div class="wrap">
-<div class="h-head h-reveal"><div><p class="h-mono">Local deals</p><h2>Specials worth <em style="color:var(--sun)">the drive.</em></h2></div><a class="more" href="deals">All deals &rarr;</a></div>
-<div class="grid" data-list="deals" data-limit="4" data-min="4" data-fill="happyHour"><noscript><div class="empty">Turn on JavaScript to see the listings.</div></noscript></div>
+<section class="nx-sec nx-sec--alt" id="deals"><div class="wrap nx-split">
+<div class="nx-split-head">
+<h2>Deals from local businesses</h2>
+<p>Offers from shops and services in the valley. Show the deal on your phone when you visit.</p>
+<a class="nx-link" href="deals">See all deals</a>
+</div>
+<ul class="nx-deals" data-nx="deals"><noscript><li class="nx-empty"><a href="deals">See all deals</a></li></noscript></ul>
 </div></section>
 
 <section class="h-sec h-dir" id="directory"><div class="wrap">
@@ -161,7 +167,18 @@
 </div>
 </div>
 </div>
-<div class="grid" data-list="directory" data-mix="valley" data-limit="6"><noscript><div class="empty">Turn on JavaScript to see the listings.</div></noscript></div>
+</div></section>
+
+<section class="nx-sec" id="towns"><div class="wrap">
+<div class="nx-sec-head"><h2>Businesses by town</h2><a class="nx-link" href="directory">See all <span data-nx="total"></span> businesses</a></div>
+<ul class="nx-towns">
+<li><a class="nx-town" href="city/la-quinta/"><span class="nx-town-img"><img src="assets/img/cities/la-quinta.jpg" alt="La Quinta Civic Center entrance with palms" loading="lazy" width="800" height="450"></span><span class="nx-town-name">La Quinta</span><span class="nx-town-meta" data-nx-town="La Quinta">Local businesses</span></a></li>
+<li><a class="nx-town" href="city/palm-desert/"><span class="nx-town-img"><img src="assets/img/cities/palm-desert.jpg" alt="Desert cactus garden in Palm Desert" loading="lazy" width="800" height="450"></span><span class="nx-town-name">Palm Desert</span><span class="nx-town-meta" data-nx-town="Palm Desert">Local businesses</span></a></li>
+<li><a class="nx-town" href="city/indio/"><span class="nx-town-img"><img src="assets/img/cities/indio.jpg" alt="The Indio sign on the highway bridge" loading="lazy" width="800" height="450"></span><span class="nx-town-name">Indio</span><span class="nx-town-meta" data-nx-town="Indio">Local businesses</span></a></li>
+<li><a class="nx-town" href="city/rancho-mirage/"><span class="nx-town-img"><img src="assets/img/cities/rancho-mirage.jpg" alt="Palm trees at sunset in Rancho Mirage" loading="lazy" width="800" height="450"></span><span class="nx-town-name">Rancho Mirage</span><span class="nx-town-meta" data-nx-town="Rancho Mirage">Local businesses</span></a></li>
+<li><a class="nx-town" href="city/thousand-palms/"><span class="nx-town-img"><img src="assets/img/cities/thousand-palms.jpg" alt="The palm oasis at Thousand Palms" loading="lazy" width="800" height="450"></span><span class="nx-town-name">Thousand Palms</span><span class="nx-town-meta" data-nx-town="Thousand Palms">Local businesses</span></a></li>
+<li><a class="nx-town" href="city/coachella/"><span class="nx-town-img"><img src="assets/img/cities/coachella.jpg" alt="Fountain in downtown Coachella" loading="lazy" width="800" height="450"></span><span class="nx-town-name">Coachella</span><span class="nx-town-meta" data-nx-town="Coachella">Local businesses</span></a></li>
+</ul>
 </div></section>
 
 <section class="section news-link" style="padding-top:0"><div class="wrap">
@@ -242,7 +259,7 @@
   });
 })();
 </script>
-<script src="data/site.js"></script><script src="assets/app.js?v=20261209area"></script><script src="assets/valley-cal.js?v=20261109b"></script><script src="assets/owner-lookup.js?v=20261111mm"></script><script src="assets/plan-night.js?v=20261102b"></script><script src="assets/valley-sky.js?v=20261128nc"></script><script src="assets/valley-stories.js?v=20261117vs"></script>
+<script src="data/site.js"></script><script src="assets/app.js?v=20261209area"></script><script src="assets/home-week.js?v=20261210"></script><script src="assets/valley-cal.js?v=20261109b"></script><script src="assets/owner-lookup.js?v=20261111mm"></script><script src="assets/plan-night.js?v=20261102b"></script><script src="assets/valley-sky.js?v=20261128nc"></script><script src="assets/valley-stories.js?v=20261117vs"></script>
 <script>
 // Big directory number counts up once it scrolls into view. Off for reduced motion.
 (function () {
