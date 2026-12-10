@@ -65,6 +65,9 @@ p { margin: 0 0 var(--s2); }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.05; }
 .brand small { display: block; font-family: var(--mono); font-weight: 500; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
 .brand-mark { width: 38px; height: 38px; flex: none; }
+/* "by More Views Pro" under the area name (2026-12-09; written by tools/build-brand.js from data/site.js). */
+.brand-by { display: block; font-family: var(--body); font-style: normal; font-weight: 500; font-size: 10.5px; letter-spacing: .01em; text-transform: none; color: var(--ink-2); opacity: .85; margin-top: 3px; white-space: nowrap; }
+.site-footer .brand-by { color: #b9ab99; }
 .nav-links { display: flex; gap: 4px; margin-left: auto; list-style: none; padding: 0; margin-block: 0; }
 .nav-links a { display: block; padding: 8px 12px; border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 500; font-size: 15.5px; }
 .nav-links a:hover, .nav-links a[aria-current="page"] { background: var(--palm-soft); color: var(--palm); }

@@ -23,7 +23,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const PREFS = [["news", "Valley news and good stories"], ["deals", "Local deals and coupons"], ["events", "Things to do this weekend"]];
 
 let user = null, data = { favorites: [], prefs: {} }, loaded = false, prefsSaved = false;
-const OWNER_API = "https://cvs-tracker.toddstpierre.workers.dev";
+const OWNER_API = (window.SITE && window.SITE.tracker) || "https://cvs-tracker.toddstpierre.workers.dev";
 let readyResolve; const ready = new Promise(r => { readyResolve = r; });
 window.CVS_AUTH = { ready, user: () => user, token: () => (user ? user.getIdToken() : Promise.resolve(null)), signInUrl: n => ROOT + "account?next=" + encodeURIComponent(n || location.pathname + location.search),
   // Real estate agent profile (agents.html): loaded() is true once the user doc has been read; "cvs:user" fires after each load.
@@ -359,8 +359,8 @@ ${VALLEY_CITIES.map(c => `<label class="acct-check"><input type="checkbox" name=
 // Let Todd know a new agent signed up (browser to Formspree, like mailTodd in app.js).
 function agentNotice(a) {
   const fd = new FormData();
-  fd.append("_subject", "Coachella Valley Spotlight: new real estate agent profile");
-  fd.append("source", "Coachella Valley Spotlight / agent profile");
+  fd.append("_subject", ((window.SITE && window.SITE.name) || "Coachella Valley Spotlight") + ": new real estate agent profile");
+  fd.append("source", ((window.SITE && window.SITE.name) || "Coachella Valley Spotlight") + " / agent profile");
   [["name", a.name], ["brokerage", a.brokerage], ["title", a.title], ["phone", a.phone], ["email", a.email || user.email], ["account_email", user.email],
     ["website", a.website], ["dre", a.dre], ["cities", (a.cities || []).join(", ") || "Whole valley"]].forEach(([k, v]) => { if (v) fd.append(k, v); });
   fetch("https://formspree.io/f/myezyype", { method: "POST", headers: { Accept: "application/json" }, body: fd }).catch(() => {});

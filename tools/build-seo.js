@@ -9,7 +9,7 @@
    git checkout -- index.html directory.html deals.html events.html news.html */
 process.env.TZ = "America/Los_Angeles";
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const { root, SITE, loadData, esc, slugify, ldjson, landingPages, shell, metaTags, breadcrumbs, photoFigure, held, exploreLinks } = require("./lib");
+const { INFO, root, SITE, loadData, esc, slugify, ldjson, landingPages, shell, metaTags, breadcrumbs, photoFigure, held, exploreLinks } = require("./lib");
 
 const D = loadData();
 const places = D.places || { cities: {}, categories: {} };
@@ -39,7 +39,7 @@ const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " a
 
 /* 1. Run the card code from app.js (everything above its PRERENDER-END line). */
 const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
-const ctx = { window: { CVS: D }, document: { documentElement: { getAttribute: () => "" } }, URL };
+const ctx = { window: { CVS: D, SITE: INFO }, document: { documentElement: { getAttribute: () => "" } }, URL };
 vm.runInNewContext(app.slice(app.indexOf("{") + 1, app.indexOf("/* PRERENDER-END")) +
   "\n;__out = { R: R, events: events, deals: deals, news: news, directory: directory, pickList: pickList, eventSlug: eventSlug, parse: parse, MONTHS_LONG: MONTHS_LONG, googleCal: googleCal, calLinks: calLinks, listBand: listBand, windowFor: windowFor, inWindow: inWindow, iso: iso };", ctx);
 const C = ctx.__out;
@@ -84,7 +84,7 @@ ${e.description ? `<p>${esc(e.description)}</p>` : ""}
 <div class="cta-row">${e.url ? `<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">Official event page &rarr;</a>` : ""}${C.calLinks(e)}</div>
 <p class="risk">Details can change. Check with the organizer before you go.</p>
 </div></section>
-${others.length ? `<section class="section" style="padding-top:0"><div class="wrap"><div class="section-head"><div><span class="eyebrow">On the calendar</span><h2>More things to do in the Coachella Valley</h2></div><a class="more" href="events">Open the calendar &rarr;</a></div><div class="grid-2">${cards("events", others)}</div></div></section>` : ""}
+${others.length ? `<section class="section" style="padding-top:0"><div class="wrap"><div class="section-head"><div><span class="eyebrow">On the calendar</span><h2>More things to do in the ${esc(INFO.place)}</h2></div><a class="more" href="events">Open the calendar &rarr;</a></div><div class="grid-2">${cards("events", others)}</div></div></section>` : ""}
 <div class="wrap"><div class="biz-band"><p><strong>Hosting something?</strong><br>Send it in. Listing an event is free.</p><a class="btn" href="submit">Submit an event</a></div></div>`
   }));
 }
@@ -102,7 +102,7 @@ const TODAY_ISO = new Date().toISOString().slice(0, 10);
 const adsFor = p => (D.sponsors || []).filter(s => (s.placements || []).includes("category:" + topCat(p)) && (!s.start || s.start <= TODAY_ISO) && (!s.until || s.until >= TODAY_ISO));
 // Off-site links open in a new tab with rel="sponsored nofollow"; links to our own pages (e.g. business/<slug>/) stay plain.
 const linkAttrs = s => /^https?:/.test(s.url) ? `href="${esc(s.url)}" target="_blank" rel="sponsored nofollow noopener"` : `href="${esc(s.url)}"`;
-const adNote = s => `<p class="sponsor-note">${s.affiliate ? "Paid placement. Coachella Valley Spotlight earns a commission if you buy through this link." : "Paid placement."}</p>`;
+const adNote = s => `<p class="sponsor-note">${s.affiliate ? "Paid placement. " + INFO.name + " earns a commission if you buy through this link." : "Paid placement."}</p>`;
 const adImg = s => `<a class="sponsor-img" ${linkAttrs(s)} data-sponsor="${esc(s.id)}"><img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy" width="${s.w || 900}" height="${s.h || 630}"></a>`;
 const adBtn = s => `<a class="btn" ${linkAttrs(s)} data-sponsor="${esc(s.id)}">${esc(s.cta)} &rarr;</a>`;
 const sponsorBand = p => adsFor(p).map(s => `<aside class="sponsor-band" aria-label="Sponsored: ${esc(s.name)}">${adImg(s)}
@@ -112,7 +112,7 @@ const sponsorSide = p => { const s = adsFor(p)[0]; return s ? `<aside class="spo
 <h2>${esc(s.headline)}</h2><p>${esc(s.short || s.text)}</p>${adBtn(s)}${adNote(s)}</aside>` : ""; };
 for (const p of landing) {
   const items = C.directory.filter(b => p.items.includes(b));
-  const heading = p.kind === "city" ? `Local Businesses in ${p.city}, CA` : p.kind === "category" ? `${p.category} in the Coachella Valley` : `${p.category} in ${p.city}, CA`;
+  const heading = p.kind === "city" ? `Local Businesses in ${p.city}, CA` : p.kind === "category" ? `${p.category} in the ${INFO.place}` : `${p.category} in ${p.city}, CA`;
   // Combo pages skip the city blurb: it repeated word for word on every city + service page. The city's own page keeps it.
   const intro = [p.kind !== "combo" && p.city && places.cities[p.city], p.category && ((places.categories || {})[p.category] || (places.services || {})[p.category])].filter(Boolean);
   const names = items.slice(0, 3).map(b => b.name);
@@ -170,7 +170,7 @@ for (const p of landing) {
   if (p.kind === "combo") trail.push([p.city, `local/${slugify(p.city)}/`]);
   trail.push([heading, p.path]);
   write(p.path, page({
-    meta: { title: heading, description: `${heading}: ${andList(names)}${items.length > 3 ? " and more" : ""}. Phone numbers, websites and local deals on Coachella Valley Spotlight.`.slice(0, 300), url: p.path, noindex: !p.index },
+    meta: { title: heading, description: `${heading}: ${andList(names)}${items.length > 3 ? " and more" : ""}. Phone numbers, websites and local deals on ${INFO.name}.`.slice(0, 300), url: p.path, noindex: !p.index },
     schema: [{ "@context": "https://schema.org", "@type": "ItemList", name: heading, itemListElement: items.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/business/${b.slug}/`, name: b.name })) }, breadcrumbs(trail)],
     body: `<section class="page-hero"><div class="wrap${side ? " city-hero" : ""}">${side ? "<div>" : ""}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="directory">Directory</a>${p.kind === "combo" && landing.some(o => o.kind === "city" && o.city === p.city) ? ` &rsaquo; <a href="local/${slugify(p.city)}/">${esc(p.city)}</a>` : ""}</nav>
@@ -212,7 +212,7 @@ const tileFor = (city, service, items) => {
 for (const city of CITY_PAGES) {
   const slug = slugify(city), url = `city/${slug}/`, q = encodeURIComponent(city);
   const ev = C.events.filter(e => e.city === city), dl = C.deals.filter(d => d.city === city), biz = C.directory.filter(b => b.city === city && !b.sample);
-  const intro = places.cities[city] || `${city} is part of the Coachella Valley.`;
+  const intro = places.cities[city] || `${city} is part of the ${INFO.place}.`;
   // Answer first: what's here, in numbers, before the town description.
   const nGolf = GOLF.filter(c => c.city === city).reduce((n, c) => n + c.courses.length, 0);
   const pl = (n, one, many) => n + " " + (n === 1 ? one : many);
@@ -300,7 +300,7 @@ const weekendPaths = [];
   const allWeekend = e => !e.dates && e.endDate && e.date <= w[0] && e.endDate >= w[1] && days.length > 1;
   const isFree = e => /\bfree\b/i.test((e.description || "") + " " + (e.time || "")) && !/\$\d/.test(e.description || "");
   const weekendPage = (city, items, url) => {
-    const where = city || "the Coachella Valley", whereShort = city || "the valley";
+    const where = city || "the " + INFO.place, whereShort = city || INFO.region;
     const cities = [...new Set(items.map(e => e.city))];
     const free = items.filter(isFree);
     const picks = items.filter(e => !e.feed).concat(items.filter(e => e.feed)).slice(0, 3).map(e => e.title);
@@ -325,14 +325,14 @@ const weekendPaths = [];
     }
     // City links (valley page) or a link back up (city pages).
     const counts = CITY_PAGES.map(c => [c, all.filter(e => e.city === c).length]).filter(x => x[1]);
-    body += city ? `<p style="margin-top:var(--s4)"><a href="this-weekend/">Everything happening in the Coachella Valley this weekend &rarr;</a></p>`
+    body += city ? `<p style="margin-top:var(--s4)"><a href="this-weekend/">Everything happening in the ${esc(INFO.place)} this weekend &rarr;</a></p>`
       : counts.length ? `<div class="browse-links"><h2 class="month-head"><span class="stripe-mini"></span>This weekend by city</h2><ul class="link-list">${counts.map(([c, n]) => `<li><a href="this-weekend/${slugify(c)}/">${esc(c)} (${n})</a></li>`).join("")}</ul></div>` : "";
     body += `<div class="seo-copy guide-faq"><h2>This weekend in ${esc(whereShort)}: quick answers</h2>
 <h3>What is there to do in ${esc(where)} this weekend?</h3><p>${items.length ? `${items.length} things are on the calendar for ${esc(longRange)}. ${esc(andList(items.slice(0, 5).map(e => `${e.title} (${e.city})`)))}${items.length > 5 ? ", and more listed above" : ""}.` : `Nothing is listed in ${esc(where)} this weekend yet. Nearby events are listed above.`}</p>
 <h3>What is free to do this weekend?</h3><p>${free.length ? `${esc(andList(free.slice(0, 6).map(e => e.title)))}${free.length > 6 ? `, plus ${free.length - 6} more` : ""}.` : "Nothing on this weekend&rsquo;s list is marked free. Farmers markets, parks and hiking trails always are."} See <a href="local/hiking-trails/">hiking trails</a> and <a href="local/dog-parks/">dog parks</a> for free things to do any day.</p>
 <p>Times and details come from each organizer and can change, so check the event&rsquo;s own page before you go. Hosting something that isn&rsquo;t here? <a href="submit">Add it free</a>.</p></div>
 </div></section>`;
-    const title = `Things to Do This Weekend in ${city ? city + ", CA" : "the Coachella Valley"} (${range})`;
+    const title = `Things to Do This Weekend in ${city ? city + ", CA" : "the " + INFO.place} (${range})`;
     const description = (items.length ? `${items.length} things to do in ${where} this weekend, ${range}: ${andList(picks)}${free.length ? `, plus ${free.length} free events` : ""}. Updated every few hours.` : `What's happening in and near ${where} this weekend, ${range}.`).slice(0, 300);
     const shown = items.length ? items : [];
     write(url, page({
@@ -392,7 +392,7 @@ const browseLinks = landing.length ? `<div class="browse-links"><h2 class="month
 const eventListSchema = (() => {
   const up = C.events.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(0, 60);
   if (!up.length) return "";
-  return ldjson({ "@context": "https://schema.org", "@type": "ItemList", name: "Upcoming events in the Coachella Valley", numberOfItems: up.length,
+  return ldjson({ "@context": "https://schema.org", "@type": "ItemList", name: "Upcoming events in the " + INFO.place, numberOfItems: up.length,
     itemListElement: up.map((e, i) => ({ "@type": "ListItem", position: i + 1, item: {
       "@type": "Event", name: e.title, startDate: isoStart(e), endDate: e.endDate || undefined,
       url: e.feed ? (e.url || undefined) : `${SITE}/event/${C.eventSlug(e)}/`,
@@ -454,7 +454,7 @@ console.log(`sitemap.xml: ${googleUrls.length} pages (${heldPaths.size} thin lis
   const biz = list.filter(b => !b.public), places = list.filter(b => b.public), golfCount = ((golfCtx.window.CVS || {}).golf || []).length;
   const cityLinks = landing.filter(p => p.kind === "city" && p.index).sort((a, b) => b.items.length - a.items.length).map(p => L(p.path, `${p.city} businesses`, `${p.items.length} listed`));
   const catLinks = landing.filter(p => p.kind === "category" && p.index).sort((a, b) => b.items.length - a.items.length).slice(0, 25).map(p => L(p.path, p.category, `${p.items.length} listed valley-wide`));
-  const weekend = weekendPaths.map(u => L(u, u === "this-weekend/" ? "This weekend in the Coachella Valley" : "This weekend in " + u.split("/")[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())));
+  const weekend = weekendPaths.map(u => L(u, u === "this-weekend/" ? "This weekend in the " + INFO.place : "This weekend in " + u.split("/")[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())));
   const txt = `# Coachella Valley Spotlight
 
 > A free local guide for people who live in the Coachella Valley, California (Palm Springs, Cathedral City, Rancho Mirage, Palm Desert, Indian Wells, La Quinta, Indio, Coachella, Desert Hot Springs, Thousand Palms and Bermuda Dunes). It lists local events, deals and ${biz.length} independent local businesses with real phone numbers, plus ${places.length} public places such as parks, trails and golf courses. Run by Todd St. Pierre in Palm Desert. Updated ${BUILT_DAY}.

@@ -1,6 +1,9 @@
 /* Coachella Valley Spotlight: renders listings from the files in /data. */
 (function () {
   var D = window.CVS || {};
+  // This site's settings (data/site.js, 2026-12-09). The defaults keep the valley site working if that file didn't load.
+  var S = window.SITE || {}, S_NAME = S.name || "Coachella Valley Spotlight", S_URL = S.url || "https://coachellavalleyspotlight.com",
+    S_DOMAIN = S.domain || "coachellavalleyspotlight.com", S_UTM = S.utm || "coachellavalleyspotlight", S_API = S.tracker || "https://cvs-tracker.toddstpierre.workers.dev";
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -51,7 +54,7 @@
     var t = calTimes(e), d = e.date.replace(/-/g, ""), last = parse(e.endDate || e.date); last.setDate(last.getDate() + 1);
     return { t: t, start: t ? d + "T" + t.start : d, end: t ? d + "T" + t.end : iso(last).replace(/-/g, ""),
       where: [e.venue, e.city ? e.city + ", CA" : ""].filter(Boolean).join(", "),
-      more: e.feed ? e.url : "https://coachellavalleyspotlight.com/event/" + eventSlug(e) + "/",
+      more: e.feed ? e.url : S_URL + "/event/" + eventSlug(e) + "/",
       rule: e.weekly ? "RRULE:FREQ=WEEKLY" + (e.until ? ";UNTIL=" + e.until.replace(/-/g, "") + "T235959Z" : "") : "" };
   }
   function googleCal(e) {
@@ -62,9 +65,9 @@
   function icsText(e) {
     var c = calInfo(e), x = function (s) { return String(s).replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n"); };
     var tz = c.t ? ";TZID=America/Los_Angeles:" : ";VALUE=DATE:";
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coachella Valley Spotlight//Events//EN", "CALSCALE:GREGORIAN",
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//" + S_NAME + "//Events//EN", "CALSCALE:GREGORIAN",
       c.t ? "BEGIN:VTIMEZONE\r\nTZID:America/Los_Angeles\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0800\r\nTZOFFSETTO:-0700\r\nTZNAME:PDT\r\nDTSTART:19700308T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0700\r\nTZOFFSETTO:-0800\r\nTZNAME:PST\r\nDTSTART:19701101T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE" : "",
-      "BEGIN:VEVENT", "UID:" + eventSlug(e) + "@coachellavalleyspotlight.com", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+      "BEGIN:VEVENT", "UID:" + eventSlug(e) + "@" + S_DOMAIN, "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       "DTSTART" + tz + c.start, "DTEND" + tz + c.end, c.rule, "SUMMARY:" + x(e.title), "LOCATION:" + x(c.where), "DESCRIPTION:" + x("Details: " + c.more), "URL:" + c.more,
       "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
   }
@@ -84,7 +87,7 @@
   function dealKey(x) { return (x.business + "-" + x.offer).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   // Short redemption code, deterministic from the deal so it is the same every time it's opened.
   function claimCode(key) { var h = 0; for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0; return "CVS-" + h.toString(36).toUpperCase().slice(-5); }
-  function outbound(u) { try { var x = new URL(u); x.searchParams.set("utm_source", "coachellavalleyspotlight"); x.searchParams.set("utm_medium", "directory"); return x.toString(); } catch (e) { return u; } }
+  function outbound(u) { try { var x = new URL(u); x.searchParams.set("utm_source", S_UTM); x.searchParams.set("utm_medium", "directory"); return x.toString(); } catch (e) { return u; } }
   function liveOffer(o) { if (!o || !o.title) return null; var d = parse(o.expires); return !d || d >= today ? o : null; }
   // One photo per city for home page headline cards (assets/img/cities/, credits on legal.html#photos)
   var CITY_PHOTOS = ["bermuda-dunes", "palm-springs", "desert-hot-springs", "cathedral-city", "rancho-mirage", "palm-desert", "indian-wells", "la-quinta", "indio", "coachella", "thousand-palms", "thermal", "mecca"];
@@ -310,7 +313,7 @@
       '<label class="optin-label" for="op-email">' + (isDeal ? "Email me this deal" : "Email me this ad") + '</label>' +
       '<div class="optin-row"><input id="op-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required><button type="submit" class="btn">Send it</button></div>' +
       (paid ? '<label class="optin-check"><input type="checkbox" name="share"> Let ' + esc(biz) + ' contact me about this offer</label>' : '') +
-      '<label class="optin-check"><input type="checkbox" name="list"> Send me local deals from Coachella Valley Spotlight</label>' +
+      '<label class="optin-check"><input type="checkbox" name="list"> Send me local deals from ' + esc(S_NAME) + '</label>' +
       '<input class="optin-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<p class="optin-msg" role="status" aria-live="polite"></p>' +
       '<p class="optin-fine">We only email you what you asked for. Unsubscribe anytime. <a href="' + absUrl("legal#ad-emails") + '">Privacy</a></p></form>';
@@ -345,7 +348,7 @@
     var b = e.target.closest("[data-share-biz]"); if (!b) return;
     var slug = b.getAttribute("data-share-biz"), sm = mailFor(slug), url = absUrl("business/" + slug + "/?from=share" + (sm ? "&m=" + encodeURIComponent(sm) : "")), txt = "Thought you could use this: " + b.getAttribute("data-share-text");
     track(slug, "share");
-    if (navigator.share) { navigator.share({ title: "Coachella Valley Spotlight", text: txt, url: url }).catch(function () {}); return; }
+    if (navigator.share) { navigator.share({ title: S_NAME, text: txt, url: url }).catch(function () {}); return; }
     var done = function () { b.textContent = "Link copied. Paste it to a neighbor"; setTimeout(function () { b.textContent = "Send to a neighbor"; }, 2600); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt + " " + url).then(done, function () { location.href = "sms:?&body=" + encodeURIComponent(txt + " " + url); });
     else location.href = "sms:?&body=" + encodeURIComponent(txt + " " + url);
@@ -367,7 +370,7 @@
     var key = dealKey(x), code = claimCode(x.slug || key), d = parse(x.expires);
     var phone = phoneIn(x.details) || x.phone || "", tel = phone.replace(/[^\d]/g, "");
     var body = x.offer + " at " + x.business + " (" + x.details + "). Code " + code + ". " + absUrl("deals");
-    var mailto = "mailto:?subject=" + encodeURIComponent("Your Coachella Valley Spotlight deal") + "&body=" + encodeURIComponent(body);
+    var mailto = "mailto:?subject=" + encodeURIComponent("Your " + S_NAME + " deal") + "&body=" + encodeURIComponent(body);
     var claimSlug = x.slug || (directory.filter(function (b) { return b.name === x.business && !b.sample; })[0] || {}).slug;
     var o = openModal(
       '<div class="deal-modal-ticket"><span class="meta">' + esc(x.business) + ' &middot; ' + esc(x.city) + '</span>' +
@@ -393,7 +396,7 @@
   // A postcard scan (or shared link) for a business with no deal: show their ad with the same "Email me this ad" form.
   function openAdModal(b, src) {
     var page = absUrl("business/" + b.slug + "/"), tel = String(b.phone || "").replace(/[^\d]/g, "");
-    var mailto = "mailto:?subject=" + encodeURIComponent(b.name + " (Coachella Valley Spotlight)") + "&body=" + encodeURIComponent(b.name + (b.phone ? ", " + b.phone : "") + ". " + page);
+    var mailto = "mailto:?subject=" + encodeURIComponent(b.name + " (" + S_NAME + ")") + "&body=" + encodeURIComponent(b.name + (b.phone ? ", " + b.phone : "") + ". " + page);
     var o = openModal(
       '<div class="deal-modal-ticket"><span class="meta">' + esc(b.name) + (b.city ? ' &middot; ' + esc(b.city) : '') + '</span>' +
       '<h3 id="dm-title">Save this ad for later</h3>' +
@@ -554,7 +557,7 @@
   }
 
   // Listing tracking: counts views, profile views, calls and website clicks per business.
-  var TRACK_BASE = "https://cvs-tracker.toddstpierre.workers.dev", TRACK = TRACK_BASE + "/t";
+  var TRACK_BASE = S_API, TRACK = TRACK_BASE + "/t";
   // Which postcard mailing brought this visitor to this business (s.html adds &m=<route>:<mail date>, 2026-11-22).
   // Kept for the browser session, so a claim, share or opt-in a few pages later still counts for that card.
   var MAIL_RE = /^[a-z0-9-]{2,40}:\d{4}-\d{2}-\d{2}$/;
@@ -715,7 +718,7 @@
     else if (/\/maps\/dir\//.test(h)) ga("directions_click", p);
     else if (/writereview/.test(h)) ga("review_click", p);
     else if (/pay\.coachellavalleyspotlight\.com|buy\.stripe\.com/.test(h)) { p.link_url = h; ga("begin_checkout", p); }
-    else if (a.getAttribute("data-track") === "website" || /utm_source=coachellavalleyspotlight/.test(h)) ga("website_click", p);
+    else if (a.getAttribute("data-track") === "website" || h.indexOf("utm_source=" + S_UTM) >= 0) ga("website_click", p);
   }, true);
   // Google star ratings (2026-11-24): every profile with a Place ID, plus Premium/postcard cards once they scroll into view.
   // Premium profiles also get up to 3 reviews. Fetched live from the tracker each time (never stored, per Google's terms);
@@ -723,7 +726,7 @@
   var RATING = {};
   function getRating(slug, lite) {
     var k = slug + (lite ? ":lite" : "");
-    if (!RATING[k]) RATING[k] = fetch("https://cvs-tracker.toddstpierre.workers.dev/reviews?b=" + encodeURIComponent(slug) + (lite ? "&lite=1" : ""))
+    if (!RATING[k]) RATING[k] = fetch(S_API + "/reviews?b=" + encodeURIComponent(slug) + (lite ? "&lite=1" : ""))
       .then(function (r) { return r.json(); }).then(function (g) { return g && g.ok && g.rating ? g : null; }).catch(function () { return null; });
     return RATING[k];
   }
@@ -813,11 +816,11 @@
   }
 
   // Site visitors: count each browser once per day, then show today's and this month's totals.
-  var VAPI = "https://cvs-tracker.toddstpierre.workers.dev";
+  var VAPI = S_API;
   var pDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
   var lastDay = null;
   try { lastDay = localStorage.getItem("cvs_visit_day"); } catch (e) {}
-  if (lastDay !== pDay) { track("cvs-site", "visit"); try { localStorage.setItem("cvs_visit_day", pDay); } catch (e) {} }
+  if (lastDay !== pDay) { track(S.visit || "cvs-site", "visit"); try { localStorage.setItem("cvs_visit_day", pDay); } catch (e) {} }
   var pills = document.querySelectorAll("[data-visitors]");
   if (pills.length) setTimeout(function () {
     fetch(VAPI + "/visitors").then(function (r) { return r.json(); }).then(function (v) {

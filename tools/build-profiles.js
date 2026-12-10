@@ -2,14 +2,14 @@
    at business/<slug>/index.html, using index.html's header and footer.
    Runs automatically on GitHub when you push. Run it locally with: node tools/build-profiles.js */
 const fs = require("fs"), path = require("path");
-const { schemaType, root, SITE, held, loadData, esc, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs } = require("./lib");
+const { INFO, schemaType, root, SITE, held, loadData, esc, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs } = require("./lib");
 const DATA = loadData(), list = (DATA.directory || []).filter(b => !b.sample), deals = DATA.deals || [];
 const { head, headRest, header, footer } = shell();
 const landing = landingPages(list);
 // Map pins (data/geo.js, from tools/geocode.js): slug -> [lat, lng, address hash]. Used for the profile's geo schema.
 const GEO = (() => { const g = path.join(root, "data", "geo.js"), ctx = { window: {} }; if (fs.existsSync(g)) require("vm").runInNewContext(fs.readFileSync(g, "utf8"), ctx); return ctx.window.CVS_GEO || {}; })();
 const nice = d => { const [y, m, dd] = d.split("-").map(Number); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1] + " " + dd + ", " + y; };
-const outbound = u => { try { const x = new URL(u); x.searchParams.set("utm_source", "coachellavalleyspotlight"); x.searchParams.set("utm_medium", "profile"); return x.toString(); } catch { return u; } };
+const outbound = u => { try { const x = new URL(u); x.searchParams.set("utm_source", INFO.utm); x.searchParams.set("utm_medium", "profile"); return x.toString(); } catch { return u; } };
 
 fs.rmSync(path.join(root, "business"), { recursive: true, force: true });
 for (const b of list) {
@@ -21,7 +21,7 @@ for (const b of list) {
   const catPage = [b.service, b.category].filter(Boolean).map(t => landing.find(p => p.kind === "combo" && p.city === b.city && p.category === t) || landing.find(p => p.kind === "category" && p.category === t)).find(Boolean);
   const kind = b.service || b.category;
   const trail = [["Home", ""], ["Directory", "directory"]].concat(cityPage ? [[b.city, cityPage.path]] : []).concat([[b.name, url]]);
-  const schema = { "@context": "https://schema.org", "@type": schemaType(b), "@id": SITE + "/" + url + "#business", name: b.name, image: b.image ? SITE + "/" + b.image : undefined, description: b.about || b.blurb, telephone: b.phone || undefined, url: b.url || undefined, address: { "@type": "PostalAddress", streetAddress: b.address || undefined, addressLocality: b.city, addressRegion: "CA", addressCountry: "US" }, areaServed: b.area || "Coachella Valley" };
+  const schema = { "@context": "https://schema.org", "@type": schemaType(b), "@id": SITE + "/" + url + "#business", name: b.name, image: b.image ? SITE + "/" + b.image : undefined, description: b.about || b.blurb, telephone: b.phone || undefined, url: b.url || undefined, address: { "@type": "PostalAddress", streetAddress: b.address || undefined, addressLocality: b.city, addressRegion: "CA", addressCountry: "US" }, areaServed: b.area || INFO.place };
   const prem = !!(b.premium || b.featured);
   const today = new Date().toISOString().slice(0, 10);
   // The deal: the owner's own offer (Premium, edited on their dashboard), else a deals.js deal for this business
@@ -89,11 +89,11 @@ ${b.url ? `<a class="btn btn-ghost" href="${esc(outbound(b.url))}" target="_blan
 ${b.googlePlaceId ? `<a class="btn btn-ghost" href="https://search.google.com/local/writereview?placeid=${esc(b.googlePlaceId)}" target="_blank" rel="noopener" data-track="review">Leave a Google review</a>` : ""}
 <button type="button" class="btn btn-ghost fav-btn" data-fav="biz:${slug}" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.4-9.3C1.4 8.3 3.2 4.8 6.6 4.5c2-.2 3.7.9 5.4 2.9 1.7-2 3.4-3.1 5.4-2.9 3.4.3 5.2 3.8 4 6.7-1.9 4.7-9.4 9.3-9.4 9.3Z"/></svg><span>Save</span></button>
 </div>
-${owner ? '<p class="pf-mention"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Tell them you found them on <b>Coachella Valley Spotlight</b>.</span></p>' : ""}
+${owner ? '<p class="pf-mention"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Tell them you found them on <b>' + esc(INFO.name) + '</b>.</span></p>' : ""}
 </div>
 <div class="pf-main">
 ${(prem && b.about) ? `<div class="pf-card"><h2>About</h2><p>${esc(b.about)}</p></div>` : ""}
-${offer ? `<div class="pf-card" id="deal"><h2>Deals${b.postcard ? ' <span class="pf-deal-tag">On the postcard</span>' : ""}</h2><div class="pf-deal">${b.image ? `<img src="${esc(b.image)}" alt="${esc(offer.title + " from " + b.name)}" loading="lazy">` : ""}<div><b>${esc(offer.title)}</b>${offer.details ? `<p>${esc(offer.details)}</p>` : ""}<p class="pf-deal-meta">${offer.expires ? `Good through ${esc(nice(offer.expires))}` : "Ongoing"} &middot; Show your code or mention Coachella Valley Spotlight</p><div class="pf-deal-btns"><button type="button" class="btn" data-claim-offer data-slug="${esc(slug)}" data-business="${esc(b.name)}" data-city="${esc(b.city || "")}" data-offer="${esc(offer.title)}" data-details="${esc(offer.details || "")}" data-expires="${esc(offer.expires || "")}" data-phone="${esc(b.phone || "")}">Claim this deal</button>${tel ? `<a class="btn btn-ghost" href="tel:${tel}" data-track="call">Call</a>` : ""}</div></div></div></div>` : ""}
+${offer ? `<div class="pf-card" id="deal"><h2>Deals${b.postcard ? ' <span class="pf-deal-tag">On the postcard</span>' : ""}</h2><div class="pf-deal">${b.image ? `<img src="${esc(b.image)}" alt="${esc(offer.title + " from " + b.name)}" loading="lazy">` : ""}<div><b>${esc(offer.title)}</b>${offer.details ? `<p>${esc(offer.details)}</p>` : ""}<p class="pf-deal-meta">${offer.expires ? `Good through ${esc(nice(offer.expires))}` : "Ongoing"} &middot; Show your code or mention ${esc(INFO.name)}</p><div class="pf-deal-btns"><button type="button" class="btn" data-claim-offer data-slug="${esc(slug)}" data-business="${esc(b.name)}" data-city="${esc(b.city || "")}" data-offer="${esc(offer.title)}" data-details="${esc(offer.details || "")}" data-expires="${esc(offer.expires || "")}" data-phone="${esc(b.phone || "")}">Claim this deal</button>${tel ? `<a class="btn btn-ghost" href="tel:${tel}" data-track="call">Call</a>` : ""}</div></div></div></div>` : ""}
 <div class="pf-card pf-contact">
 <ul>
 ${b.address ? `<li>${I.pin}<span>${esc(b.address)}</span></li>` : ""}

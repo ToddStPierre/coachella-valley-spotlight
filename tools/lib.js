@@ -1,7 +1,9 @@
 /* Shared helpers for the build scripts (build-profiles.js and build-seo.js). */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
-const SITE = "https://coachellavalleyspotlight.com";
+/* This site's settings (data/site.js): name, domain, company... SITE stays the site address, as before. */
+const INFO = require("../data/site.js");
+const SITE = INFO.url;
 
 function loadData() {
   const ctx = { window: {} };
@@ -84,7 +86,7 @@ function shell() {
 function fitTitle(t, max = 65) {
   if (t.length <= max) return t;
   const tries = [
-    s => s.replace(/ \| Coachella Valley Spotlight$/, ""),
+    s => s.endsWith(" | " + INFO.name) ? s.slice(0, -(INFO.name.length + 3)) : s,
     s => s.replace(/, CA$/, ""),
     s => s.replace(/ \| [^|]* in ([^|]+)$/, " | $1"),
     s => s.replace(/, \d{4}$/, ""),
@@ -102,7 +104,7 @@ function metaTags({ title, description, url, image, noindex }) {
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(abs)}">
 ${noindex ? '<meta name="robots" content="noindex, follow">\n' : ""}<meta property="og:type" content="website">
-<meta property="og:site_name" content="Coachella Valley Spotlight">
+<meta property="og:site_name" content="${esc(INFO.name)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(abs)}">
@@ -134,4 +136,4 @@ function photoFigure(key, src, alt) {
   return `<figure class="city-photo"><img src="${src}" alt="${esc(alt)}" width="800" height="450"><figcaption>${cr ? `Photo: <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.by)}</a>, ${esc(cr.license)} via Wikimedia Commons` : '<a href="legal#photos">Photo credit</a>'}</figcaption></figure>`;
 }
 
-module.exports = { held, exploreLinks, photoFigure, schemaType, root, SITE, loadData, esc, slugify, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs };
+module.exports = { INFO, held, exploreLinks, photoFigure, schemaType, root, SITE, loadData, esc, slugify, slugOf, ldjson, landingPages, shell, metaTags, breadcrumbs };

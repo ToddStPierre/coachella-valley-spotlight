@@ -36,6 +36,7 @@ jobs:
       - run: node tools/build-seo.js
       - run: node tools/build-calendars.js
         continue-on-error: true
+      - run: node tools/build-brand.js   # last: stamps the data/site.js brand (logo, footer, schema) on every page, generated ones too
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

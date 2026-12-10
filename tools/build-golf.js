@@ -3,14 +3,14 @@
    - golf/<slug>/index.html: one page per club or facility
    Runs on GitHub before build-seo.js. golf/ is generated, so it is gitignored. Run locally: node tools/build-golf.js */
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const { root, SITE, esc, ldjson, shell, metaTags, breadcrumbs, photoFigure } = require("./lib");
+const { INFO, root, SITE, esc, ldjson, shell, metaTags, breadcrumbs, photoFigure } = require("./lib");
 const { exploreLinks, landingPages, loadData } = require("./lib");
 const landing = landingPages((loadData().directory || []).filter(b => !b.sample));
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "data", "golf.js"), "utf8"), ctx);
 const list = ctx.window.CVS.golf;
 const { head, headRest, header, footer } = shell();
-const outbound = u => { try { const x = new URL(u); x.searchParams.set("utm_source", "coachellavalleyspotlight"); x.searchParams.set("utm_medium", "golf"); return x.toString(); } catch { return u; } };
+const outbound = u => { try { const x = new URL(u); x.searchParams.set("utm_source", INFO.utm); x.searchParams.set("utm_medium", "golf"); return x.toString(); } catch { return u; } };
 const NUM = ["zero", "one", "two", "three", "four", "five", "six"];
 const holesLine = c => c.holes + " holes" + (c.courses.length > 1 ? " &middot; " + c.courses.length + " courses" : "");
 // Longest course by yardage, e.g. " · up to 7,056 yards".
