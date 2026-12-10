@@ -27,6 +27,18 @@
   }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
   window.addEventListener("load", function () { setTimeout(lift, 2500); });
 
+  // In-page links (2026-12-10): the page's <base> is the Spotlight site, so a link like href="#routes" (every sidebar
+  // section, "Money ->", "Staff activity log") would leave HQ for coachellavalleyspotlight.com/#routes. Keep them here.
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a || a.target === "_blank") return;
+    var id = a.getAttribute("href").slice(1);
+    e.preventDefault();
+    if (!id) return;
+    if (location.hash.slice(1) === id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth" }); return; }
+    location.hash = id;
+  }, true);
+
   var AREAS = {
     cv: { name: "Coachella Valley Spotlight", url: "https://coachellavalleyspotlight.com", live: true },
     pass: { name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: true } // live since 2026-12-09
