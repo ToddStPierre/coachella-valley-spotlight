@@ -10,6 +10,7 @@
       parentOrganization = More Views Pro.
    4. <script src="data/site.js"> before assets/app.js, so scripts can read window.SITE.
    5. assets/style.css?v=<content hash>, so a style change always reaches returning visitors.
+   7. An area's own theme stylesheet (and its fonts) after style.css, when site.js names one.
    6. The Google Analytics id (site.js gaId); with none, analytics is off.
    Usage: node tools/build-brand.js [--check]   (--check: report pages that would change, write nothing) */
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -19,6 +20,7 @@ const CHECK = process.argv.includes("--check");
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const cssHash = crypto.createHash("sha1").update(fs.readFileSync(path.join(root, "assets", "style.css"))).digest("hex").slice(0, 8);
+const themeHash = SITE.theme && fs.existsSync(path.join(root, SITE.theme)) ? crypto.createHash("sha1").update(fs.readFileSync(path.join(root, SITE.theme))).digest("hex").slice(0, 8) : "";
 const year = new Date().getFullYear();
 const lockup = `<span>${esc(SITE.place)}<small>${esc(SITE.product)}</small><em class="brand-by">by ${esc(SITE.company)}</em></span></a>`;
 const also = (SITE.otherAreas || []).filter(a => a.live);
@@ -59,6 +61,10 @@ function stamp(html) {
        .replace(/\bvar off = (?:false|true);/, "var off = " + (SITE.gaId ? "false" : "true") + ";");
   // 5. Stylesheet version from its content.
   s = s.replace(/assets\/style\.css\?v=[A-Za-z0-9]+/g, "assets/style.css?v=" + cssHash);
+  // 7. Area theme (site.js theme: "assets/theme-pass.css", themeFonts: Google Fonts css2 URL): its own look on top of style.css.
+  s = s.replace(/\n?<link rel="stylesheet" href="[^"]*" data-theme>/g, "");
+  if (SITE.theme) s = s.replace(/(<link rel="stylesheet" href="([^"]*)assets\/style\.css\?v=[A-Za-z0-9]+">)/, (m, link, pre) =>
+    link + (SITE.themeFonts ? `\n<link rel="stylesheet" href="${SITE.themeFonts}" data-theme>` : "") + `\n<link rel="stylesheet" href="${pre}${SITE.theme}?v=${themeHash}" data-theme>`);
   return s;
 }
 
