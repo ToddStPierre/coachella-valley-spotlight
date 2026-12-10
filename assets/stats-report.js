@@ -34,7 +34,7 @@
     return '<div class="rp-funnel">' +
       row("rp-seen", "Saw your listing", p.impression, "In the directory, search results, town pages and the home page.") +
       row("rp-open", "Opened your profile", p.profile, p.impression && p.profile && rate <= 100 ? rate + "% of the times you were seen" : p.profile > (p.impression || 0) ? "Includes people who came straight to your page from Google or a shared link." : "") +
-      row("rp-act", "Called or visited your website", acts, n(p.call) + " " + pl(p.call, "call", "calls") + " tapped &middot; " + n(p.website) + " website " + pl(p.website, "visit", "visits")) +
+      row("rp-act", p.contact ? "Called, visited your website or saved you" : "Called or visited your website", acts + (p.contact || 0), n(p.call) + " " + pl(p.call, "call", "calls") + " tapped &middot; " + n(p.website) + " website " + pl(p.website, "visit", "visits") + (p.contact ? " &middot; " + n(p.contact) + " saved you to their phone contacts" : "")) +
       '</div>' +
       // Postcard advertisers (or anyone with scans or claims): the QR code and deal numbers.
       ((b && b.postcard) || p.scan || p.claim ? '<div class="rp-qr"><div><b>' + n(p.scan) + '</b><span>' + pl(p.scan || 0, "person", "people") + ' scanned your postcard QR code</span></div><div><b>' + n(p.claim) + '</b><span>' + pl(p.claim || 0, "deal", "deals") + ' claimed</span></div></div>' : "");

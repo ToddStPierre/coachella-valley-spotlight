@@ -598,7 +598,7 @@
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest("[data-track]"); if (!a) return;
     var host = a.closest("[data-biz]"), type = a.getAttribute("data-track");
-    if (host && (type === "call" || type === "website")) track(host.getAttribute("data-biz"), type);
+    if (host && (type === "call" || type === "website" || type === "contact")) track(host.getAttribute("data-biz"), type);
   });
 
   // Mobile sticky action bar on business profiles: Call / Directions / Website / Save docked to the bottom
