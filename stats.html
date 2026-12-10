@@ -69,6 +69,41 @@
   function monthName(ym) { var p = ym.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" }); }
   function tiles(set) { return '<div class="stats" style="margin-bottom:16px">' + LABELS.map(function (l) { return '<div class="stat"><b>' + (set[l[0]] || 0).toLocaleString() + '</b><span>' + tip(l) + '</span></div>'; }).join("") + '</div>'; }
   function fail(msg) { out.innerHTML = '<div class="empty">' + msg + '</div>'; }
+  // More Views Pro HQ's own sign-in (2026-12-10): on moreviews.pro/hq/ you sign in right on the page with your Spotlight
+  // login (Firebase email + password). A signed-in admin account gets the admin key for this tab, then the page reloads.
+  function hqSignIn(note, signOutFirst) {
+    var A = window.CVS_AUTH;
+    if (!A.signIn) return fail('Site admin? <a href="' + A.signInUrl() + '">Sign in</a>.'); // an older cached auth.js
+    if (signOutFirst) A.signOut();
+    out.innerHTML = '<form class="hq-login" novalidate style="max-width:360px;margin:8px auto;display:grid;gap:12px">' +
+      '<h2 style="margin:0">Sign in to HQ</h2>' +
+      '<label style="display:grid;gap:4px">Email<input name="email" type="email" autocomplete="username" required></label>' +
+      '<label style="display:grid;gap:4px">Password<input name="password" type="password" autocomplete="current-password" required></label>' +
+      '<button class="btn" type="submit">Sign in</button>' +
+      '<p class="form-status" role="status" aria-live="polite" style="margin:0">' + (note || "") + '</p>' +
+      '<p style="margin:0"><a href="#" data-reset>Forgot your password?</a></p></form>';
+    var f = out.querySelector("form"), st = f.querySelector(".form-status"), btn = f.querySelector("button");
+    f.email.focus();
+    f.querySelector("[data-reset]").addEventListener("click", function (e) {
+      e.preventDefault();
+      var email = f.email.value.trim();
+      if (!email) { st.textContent = "Type your email above first, then click Forgot your password."; f.email.focus(); return; }
+      A.reset(email).then(function () { st.textContent = "If there's an account for " + email + ", a reset link is on its way."; }, function (err) { st.textContent = A.errText(err); });
+    });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = f.email.value.trim(), pw = f.password.value;
+      if (!email || !pw) { st.textContent = "Please enter your email and password."; return; }
+      btn.disabled = true; st.textContent = "One moment…";
+      A.signIn(email, pw).then(function (cred) { return cred.user.getIdToken(); }).then(function (t) {
+        return fetch(API + "/admin/session", { headers: { Authorization: "Bearer " + t } }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+      }).then(function (r) {
+        if (!r.ok || !r.d.key) { A.signOut(); st.textContent = "That account isn't an HQ admin."; btn.disabled = false; return; }
+        try { sessionStorage.setItem("cvs_admin", r.d.key); } catch (e2) {}
+        location.reload();
+      }, function (err) { st.textContent = err && err.code ? A.errText(err) : "Could not check your sign-in. Try again in a minute."; btn.disabled = false; });
+    });
+  }
 
   if (adminKey && !isReportLink) {
     document.getElementById("st-title").textContent = "Admin"; document.title = "Admin | Coachella Valley Spotlight";
@@ -179,11 +214,11 @@
     (function waitAuth(n) {
       if (!window.CVS_AUTH) return n > 100 ? fail("This page needs the private link we sent you.") : setTimeout(function () { waitAuth(n + 1); }, 100);
       window.CVS_AUTH.ready.then(function (u) {
-        if (!u) return fail('This page needs the private link we sent you. Site admin? <a href="' + window.CVS_AUTH.signInUrl() + '">Sign in</a>.');
+        if (!u) return window.HQ_PAGE ? hqSignIn() : fail('This page needs the private link we sent you. Site admin? <a href="' + window.CVS_AUTH.signInUrl() + '">Sign in</a>.');
         window.CVS_AUTH.token().then(function (t) {
           return fetch(API + "/admin/session", { headers: { Authorization: "Bearer " + t } }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
         }).then(function (r) {
-          if (!r.ok || !r.d.key) return fail("This page needs the private link we sent you.");
+          if (!r.ok || !r.d.key) return window.HQ_PAGE ? hqSignIn("That account isn't an HQ admin. Sign in with your admin email.", true) : fail("This page needs the private link we sent you.");
           try { sessionStorage.setItem("cvs_admin", r.d.key); } catch (e) {}
           location.reload();
         }).catch(function () { fail("Could not check your sign-in. Try again in a minute."); });

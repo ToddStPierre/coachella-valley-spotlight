@@ -3,7 +3,7 @@
    of HQ's code still lives (and is edited) here. This file runs first on that page and:
    1. takes the admin key handed over from coachellavalleyspotlight.com/stats.html?to=hq (in the #k= fragment, never
       sent to a server), keeps it in this tab's sessionStorage and removes it from the address bar;
-   2. with no key, sends you to the Spotlight site to sign in (your one Spotlight login), which sends you back here;
+   2. with no key, the page shows its own sign-in form (your one Spotlight login; since 2026-12-10);
    3. picks the area (?site=, else the last one used, else Coachella Valley) and loads THAT area's data files;
    4. adds the area to every call to our two Workers, so lists show that area and edits go to that area's site.
    Only runs on the HQ page (window.HQ_PAGE is set by the generated page). */
@@ -28,11 +28,8 @@
   try { localStorage.setItem("mvp_hq_site", site); } catch (e) {}
   window.HQ_AREAS = AREAS; window.HQ_SITE = site; window.HQ_AREA_URL = AREAS[site].url;
 
-  // 2. No key: sign in on the Spotlight site, which hands the key back.
-  if (!q.get("admin") && !store("cvs_admin")) {
-    location.replace(AREAS.cv.url + "/stats.html?to=hq&site=" + encodeURIComponent(site));
-    window.HQ_LEAVING = true;
-  }
+  // 2. No key: since 2026-12-10 you sign in right here on moreviews.pro/hq/ (the HQ sign-in form in stats.html),
+  //    no trip to the Spotlight site.
 
   // Data files (directory, mailings, ...) come from the chosen area's site. Called by the generated page in place of
   // each <script src="data/...">, so they still load in the same order as on stats.html.

@@ -27,7 +27,10 @@ const OWNER_API = (window.SITE && window.SITE.tracker) || "https://cvs-tracker.t
 let readyResolve; const ready = new Promise(r => { readyResolve = r; });
 window.CVS_AUTH = { ready, user: () => user, token: () => (user ? user.getIdToken() : Promise.resolve(null)), signInUrl: n => ROOT + "account?next=" + encodeURIComponent(n || location.pathname + location.search),
   // Real estate agent profile (agents.html): loaded() is true once the user doc has been read; "cvs:user" fires after each load.
-  loaded: () => loaded, agent: () => data.agent || null, agentForm: (el, done) => agentForm(el, done) };
+  loaded: () => loaded, agent: () => data.agent || null, agentForm: (el, done) => agentForm(el, done),
+  // More Views Pro HQ's own sign-in form (stats.html on moreviews.pro/hq/, 2026-12-10).
+  signIn: (email, pw) => signInWithEmailAndPassword(auth, email, pw), reset: email => sendPasswordResetEmail(auth, email),
+  signOut: () => signOut(auth), errText: e => errText(e) };
 let mine = null, isAdmin = false, leadsMe = null;
 async function loadMine() {
   mine = null; isAdmin = false; leadsMe = null;
