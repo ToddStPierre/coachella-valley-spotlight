@@ -111,6 +111,7 @@ var HQ_SUB = window.HQ_PAGE && window.HQ_AREAS ? window.HQ_AREAS[window.HQ_SITE]
   window.addEventListener("hashchange", route);
   document.body.classList.add("is-admin");
   route();
+  document.body.classList.add("hq-ready"); // lifts More Views Pro HQ's loading screen (assets/hq-area.js)
 
   // ---- Quick actions (top bar, section heads, overview) ----
   document.addEventListener("click", function (e) {

@@ -9,6 +9,24 @@
    Only runs on the HQ page (window.HQ_PAGE is set by the generated page). */
 (function () {
   if (!window.HQ_PAGE) return;
+  // Loading screen (2026-12-10): the page underneath is stats.html, which would show the plain Spotlight site
+  // (header, "Admin" heading) until HQ's layout is built. Cover it in HQ's dark look until the shell is ready
+  // (body.hq-ready, from admin-nav.js) or the sign-in screen shows (body.hq-login-on). If neither happens,
+  // it lifts shortly after the page finishes loading, so an error message is never hidden.
+  document.documentElement.classList.add("hq-boot");
+  var bootCss = document.createElement("style");
+  bootCss.textContent = "html.hq-boot{background:#15110e}" +
+    "html.hq-boot body:not(.hq-ready):not(.hq-login-on){visibility:hidden}" +
+    "html.hq-boot:not(.hq-up)::after{content:'Loading HQ\\2026';position:fixed;inset:0;display:grid;place-items:center;z-index:1;" +
+    "background:radial-gradient(700px 420px at 0% 0%,rgba(240,163,58,.18),transparent 70%),radial-gradient(640px 480px at 100% 100%,rgba(201,102,122,.14),transparent 70%),#15110e;" +
+    "color:#f0a33a;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase}";
+  document.head.appendChild(bootCss);
+  var lift = function () { document.documentElement.classList.add("hq-up"); document.documentElement.classList.remove("hq-boot"); };
+  new MutationObserver(function (m, o) {
+    if (document.body && /\b(hq-ready|hq-login-on)\b/.test(document.body.className)) { o.disconnect(); lift(); }
+  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("load", function () { setTimeout(lift, 2500); });
+
   var AREAS = {
     cv: { name: "Coachella Valley Spotlight", url: "https://coachellavalleyspotlight.com", live: true },
     pass: { name: "Pass Area Spotlight", url: "https://passareaspotlight.com", live: true } // live since 2026-12-09
