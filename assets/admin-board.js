@@ -21,6 +21,15 @@
   var SIZE_NAME = { 1: "1 spot", 2: "2 spots, side by side", 4: "4 spots (2×2 block)", 8: "Full side (8 spots)" };
   var st = { routes: null, cards: [], view: null, cats: [], live: false, sel: null };
   var mailings = window.CVS_MAILINGS || [];
+  // More Views Pro HQ (2026-12-10): show only the chosen area's cards. The Worker's board lists every area's routes,
+  // so keep the routes this area's own data files name (data/routes.js and data/mailings.js load from the area's site).
+  var AREA_ROUTES = null;
+  if (window.HQ_SITE) {
+    AREA_ROUTES = {};
+    (window.CVS_ROUTES || []).forEach(function (c) { AREA_ROUTES[c.id] = 1; });
+    mailings.forEach(function (m) { AREA_ROUTES[m.route] = 1; });
+  }
+  function inArea(route) { return !AREA_ROUTES || !!AREA_ROUTES[route]; }
   function mailingOf(route, mail) { return mailings.filter(function (m) { return m.route === route && (!mail || m.mail === mail); })[0] || { name: HQ.ROUTES[route] || route, minSold: 8, mail: mail }; }
   function cardOf(route, mail) { return st.cards.filter(function (c) { return c.route === route && c.mail === mail; })[0] || null; }
   function listOf(route, mail) { var c = cardOf(route, mail); return c ? c.spots : []; }
@@ -37,7 +46,7 @@
       st.cards = d.cards || Object.keys(d.routes).map(function (rt) { var m = mailingOf(rt); return { route: rt, mail: m.mail, deadline: m.deadline, spots: d.routes[rt] }; });
     }).catch(function () {
       // Public fallback: no names, read-only. One request per card on the calendar.
-      var cal = mailings.filter(function (m) { return HQ.ROUTES[m.route]; });
+      var cal = mailings.filter(function (m) { return AREA_ROUTES ? inArea(m.route) : HQ.ROUTES[m.route]; });
       return Promise.all(cal.map(function (m) {
         return fetch(HQ.SPOTS + "/api/spots?route=" + m.route + "&mail=" + m.mail).then(function (r) { return r.json(); }).then(function (d) { return [m, d]; });
       })).then(function (res) {
@@ -50,6 +59,12 @@
         });
       });
     }).then(function () {
+      st.cards = st.cards.filter(function (c) { return inArea(c.route); });
+      if (!st.cards.length) {
+        var name = window.HQ_AREAS && window.HQ_AREAS[window.HQ_SITE] ? window.HQ_AREAS[window.HQ_SITE].name : "this area";
+        box.innerHTML = '<div class="empty">No postcards on the board for ' + esc(name) + ' yet. A card shows up here once its mailing date is on the calendar and the reservations Worker knows its route.</div>';
+        return;
+      }
       var ds = dates(), t = new Date().toISOString().slice(0, 10);
       if (!st.view || ds.indexOf(st.view) < 0) st.view = ds.filter(function (d) { return d >= t; })[0] || ds[0] || null;
       draw();
@@ -80,7 +95,7 @@
   function sides9(route, mail, list) {
     var byPos = {}; list.forEach(function (r) { byPos[r.position] = r; });
     return ["front", "back"].map(function (side) {
-      var A = side === "front", head = '<div class="bd-spot" style="grid-column:1 / span 4;grid-row:1;background:var(--hq-ink, #1f2a2a);color:#fff;cursor:default;min-height:0"><span class="n">Coachella Valley Spotlight banner' + (A ? " · address side" : "") + "</span></div>";
+      var A = side === "front", head = '<div class="bd-spot" style="grid-column:1 / span 4;grid-row:1;background:var(--hq-ink, #1f2a2a);color:#fff;cursor:default;min-height:0"><span class="n">' + esc(window.HQ_AREAS && window.HQ_AREAS[window.HQ_SITE] ? window.HQ_AREAS[window.HQ_SITE].name : "Coachella Valley Spotlight") + ' banner' + (A ? " · address side" : "") + "</span></div>";
       return '<div class="bd-side"><div class="bd-side-label"><span>' + (A ? "Side A" : "Side B") + "</span><span>" + (A ? "A1–A10" : "B1–B10") + '</span></div><div class="bd-grid" style="grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(54px,auto)">' + head +
         F9.map.filter(function (s) { return s.side === side; }).map(function (s) {
           var r = byPos[s.pos] || { position: s.pos, status: "open" };
