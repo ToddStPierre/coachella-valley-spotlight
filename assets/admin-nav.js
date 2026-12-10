@@ -5,6 +5,10 @@
    The open section lives in the URL hash (#command, #board...). Old hashes (#today, #setup) and panel ids still work.
    Badges are read from the panels themselves (a MutationObserver). Under 980px the sidebar slides in from a menu button.
    Needs assets/admin-hq.js (window.HQ). If this script fails, every panel just shows in one column. */
+// More Views Pro HQ (2026-12-09): on moreviews.pro/hq/ (window.HQ_PAGE) the shell is named for the company and shows the
+// area being managed; assets/hq-area.js adds the area switcher under the brand (window.HQ_MOUNT).
+var HQ_NAME = window.HQ_PAGE ? "More Views Pro HQ" : "Spotlight HQ";
+var HQ_SUB = window.HQ_PAGE && window.HQ_AREAS ? window.HQ_AREAS[window.HQ_SITE].name.replace(/ Spotlight$/, "") : "Coachella Valley";
 (function () {
   var HQ = window.HQ; if (!HQ) return;
   var out = document.getElementById("st-out"); if (!out) return;
@@ -37,17 +41,18 @@
   var side = document.createElement("aside"); side.className = "hq-side";
   var groups = [];
   SECTIONS.forEach(function (s) { if (groups.indexOf(s.group) < 0) groups.push(s.group); });
-  side.innerHTML = '<a class="hq-brand" href="#command"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="hqsun"><circle cx="20" cy="22" r="13"/></clipPath></defs><g clip-path="url(#hqsun)"><rect x="0" y="9" width="40" height="5" fill="#f0a33a"/><rect x="0" y="15" width="40" height="4" fill="#d9552b"/><rect x="0" y="20" width="40" height="3" fill="#c9667a"/><rect x="0" y="24" width="40" height="2" fill="#5b4a7a"/></g><path d="M2 36 L13 24 L19 30 L26 21 L38 36 Z" fill="#f6efe6"/></svg><span><b>Spotlight HQ</b><small>Coachella Valley</small></span></a>' +
+  side.innerHTML = '<a class="hq-brand" href="#command"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="hqsun"><circle cx="20" cy="22" r="13"/></clipPath></defs><g clip-path="url(#hqsun)"><rect x="0" y="9" width="40" height="5" fill="#f0a33a"/><rect x="0" y="15" width="40" height="4" fill="#d9552b"/><rect x="0" y="20" width="40" height="3" fill="#c9667a"/><rect x="0" y="24" width="40" height="2" fill="#5b4a7a"/></g><path d="M2 36 L13 24 L19 30 L26 21 L38 36 Z" fill="#f6efe6"/></svg><span><b>' + HQ_NAME + '</b><small>' + HQ_SUB + '</small></span></a>' +
     '<nav class="hq-nav" aria-label="Admin sections">' + groups.map(function (g) {
       return (g ? '<div class="hq-group">' + g + "</div>" : "") + SECTIONS.filter(function (s) { return s.group === g; }).map(function (s) {
         return '<a href="#' + s.id + '" data-sec="' + s.id + '">' + s.icon + "<span>" + s.label + '</span><i class="adm-badge" hidden></i></a>';
       }).join("");
     }).join("") + "</nav>" +
-    '<div class="hq-side-foot"><a href="./" target="_blank" rel="noopener">' + ic.globe + "View the live site</a>" +
+    '<div class="hq-side-foot"><a href="' + (window.HQ_AREA_URL ? window.HQ_AREA_URL + "/" : "./") + '" target="_blank" rel="noopener">' + ic.globe + "View the live site</a>" +
     '<div class="hq-me"><i>T</i><div><b>Todd</b><small>Admin</small></div></div></div>';
 
   var main = document.createElement("div"); main.className = "hq-main";
-  main.innerHTML = '<header class="hq-top"><button type="button" class="hq-burger" aria-label="Menu">' + ic.menu + '</button><div class="hq-crumb">Spotlight HQ / <b id="hq-crumb"></b></div>' +
+  if (window.HQ_MOUNT) window.HQ_MOUNT(side); // area switcher (More Views Pro HQ only)
+  main.innerHTML = '<header class="hq-top"><button type="button" class="hq-burger" aria-label="Menu">' + ic.menu + '</button><div class="hq-crumb">' + HQ_NAME + ' / <b id="hq-crumb"></b></div>' +
     '<button type="button" class="hq-search" id="hq-search">' + ic.search + "<span>Search businesses, sections, actions</span><kbd>⌘K</kbd></button>" +
     '<div class="hq-actions"><button type="button" class="hq-btn ghost" data-act="hold">' + ic.card + '<span>Hold a spot</span></button><button type="button" class="hq-btn" data-act="new">' + ic.plus + "<span>New listing</span></button></div></header>" +
     '<div class="hq-content"><div class="hq-head"><div><div class="hq-eyebrow" id="hq-eyebrow"></div><h1 id="hq-h1"></h1><p id="hq-desc"></p></div><div class="hq-actions" id="hq-head-act"></div></div></div>';
@@ -77,11 +82,11 @@
     });
     var h = new Date().getHours();
     document.getElementById("hq-h1").textContent = sec.id === "command" ? (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + ", Todd" : sec.title;
-    document.getElementById("hq-eyebrow").textContent = sec.id === "command" ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : (sec.group || "Spotlight HQ");
+    document.getElementById("hq-eyebrow").textContent = sec.id === "command" ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : (sec.group || HQ_NAME);
     document.getElementById("hq-desc").textContent = sec.desc;
     document.getElementById("hq-head-act").innerHTML = sec.actions || "";
     document.getElementById("hq-crumb").textContent = sec.label;
-    document.title = sec.label + " · Spotlight HQ";
+    document.title = sec.label + " · " + HQ_NAME;
     [].forEach.call(side.querySelectorAll("[data-sec]"), function (a) { var on = a.dataset.sec === sec.id; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (sec.id === "leads" && !leads.firstChild) leads.innerHTML = '<iframe src="leads.html" title="Leads"></iframe>';
     document.body.classList.remove("hq-nav-open");

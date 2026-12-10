@@ -49,6 +49,20 @@
   // A business's private link (?b=&key=) always shows that business, even in a tab signed in as admin.
   var isReportLink = !!(q.get("b") && q.get("key") && !q.get("admin"));
   window.CVS_IS_REPORT = isReportLink; // the admin-*.js panels check this and stay out of the report
+  // More Views Pro HQ (2026-12-09): stats.html?to=hq hands this tab's admin key to moreviews.pro/hq/ in the #fragment
+  // (never sent to a server). With no key yet, the sign-in path below runs first, then the reload lands here again.
+  var HQ_URL = "https://moreviews.pro/hq/";
+  if (!window.HQ_PAGE && q.get("to") === "hq" && adminKey && !isReportLink) {
+    var hqSite = /^[a-z]{2,10}$/.test(q.get("site") || "") ? q.get("site") : "";
+    out.innerHTML = '<div class="empty">Opening More Views Pro HQ&hellip;</div>';
+    // Only hand over a key the tracker accepts; an old one is dropped and you sign in again (no loop between sites).
+    fetch(API + "/visitors?key=" + encodeURIComponent(adminKey)).then(function (r) {
+      if (r.ok) return location.replace(HQ_URL + "#k=" + encodeURIComponent(adminKey) + (hqSite ? "&site=" + hqSite : ""));
+      try { sessionStorage.removeItem("cvs_admin"); } catch (e) {}
+      q.delete("admin"); location.replace(location.pathname + "?" + q);
+    }).catch(function () { out.innerHTML = '<div class="empty">Could not reach HQ. Try again in a minute.</div>'; });
+    return;
+  }
   var dir = (window.CVS && window.CVS.directory) || [];
   function slugOf(b) { return b.slug || String(b.name).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function nameOf(s) { var b = dir.filter(function (x) { return !x.sample && slugOf(x) === s; })[0]; return b ? b.name : s; }
@@ -60,6 +74,11 @@
     document.getElementById("st-title").textContent = "Admin"; document.title = "Admin | Coachella Valley Spotlight";
     document.getElementById("st-eyebrow").textContent = "Site admin";
     document.getElementById("st-sub").textContent = "Cards, who to pitch, monthly reports, the inbox, every listing and the owners, in one place.";
+    if (!window.HQ_PAGE) { // the old address: point to the new HQ
+      var moved = document.createElement("p"); moved.className = "hq-moved";
+      moved.innerHTML = 'HQ has moved to <b>More Views Pro HQ</b>. <a href="stats.html?to=hq">Open it at moreviews.pro/hq &rarr;</a> (you stay signed in)';
+      document.getElementById("st-sub").after(moved);
+    }
     // Wait for data/directory.js (it loads after this script) so every listing is asked for, even ones with no traffic yet.
     new Promise(function (res) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", res); else res(); }).then(function () {
       dir = (window.CVS && window.CVS.directory) || dir;
@@ -201,6 +220,6 @@
 <nav class="footer-towns" aria-label="Towns"><h4>Towns</h4><ul><li><a href="city/bermuda-dunes/">Bermuda Dunes</a></li><li><a href="city/cathedral-city/">Cathedral City</a></li><li><a href="city/coachella/">Coachella</a></li><li><a href="city/desert-hot-springs/">Desert Hot Springs</a></li><li><a href="city/indian-wells/">Indian Wells</a></li><li><a href="city/indio/">Indio</a></li><li><a href="city/la-quinta/">La Quinta</a></li><li><a href="city/palm-desert/">Palm Desert</a></li><li><a href="city/palm-springs/">Palm Springs</a></li><li><a href="city/rancho-mirage/">Rancho Mirage</a></li><li><a href="city/thousand-palms/">Thousand Palms</a></li></ul></nav>
 <div class="footer-base"><span>&copy; 2026 Coachella Valley Spotlight, a brand of MoreViews Pro LLC. Made in the desert.</span><span><a href="legal#privacy">Privacy</a> &middot; <a href="legal#terms">Terms</a> &middot; <a href="legal#disclaimer">Disclaimer</a></span></div>
 </div></footer>
-<script src="data/directory.js"></script><script src="assets/app.js?v=20261203bot"></script><script src="assets/admin-owners.js?v=20261207clm"></script><script src="data/mailings.js?v=20261205p"></script><script src="data/formats.js?v=20261205m"></script><script src="assets/admin-mailings.js?v=20261205m"></script><script src="assets/admin-money.js?v=20261118q"></script><script src="assets/admin-signups.js?v=20261106a"></script><script src="assets/admin-backup.js?v=20261103a"></script><script src="assets/admin-submissions.js?v=20261127ls"></script><script src="data/deals.js"></script><script src="assets/admin-cockpit.js?v=20261207clm"></script><script src="assets/admin-reports.js?v=20261203rep"></script><script src="assets/admin-results.js?v=20261123hq"></script><script src="data/routes.js?v=20261127r"></script><script src="assets/admin-routes.js?v=20261111a"></script><script src="assets/admin-hq.js?v=20261118q"></script><script src="assets/admin-board.js?v=20261121fh"></script><script src="assets/admin-campaigns.js?v=20261127h"></script><script src="assets/admin-command.js?v=20261208bills"></script><script src="assets/admin-listing-edit.js?v=20261207clm"></script><script src="assets/admin-advertisers.js?v=20261121av"></script><script src="assets/admin-nav.js?v=20261207clm"></script><script src="data/qr-codes.js"></script><script src="assets/admin-qr.js?v=20261123hq"></script><script src="assets/stats-report.js?v=20261111mm"></script>
+<script src="data/directory.js"></script><script src="assets/app.js?v=20261203bot"></script><script src="assets/admin-owners.js?v=20261207clm"></script><script src="data/mailings.js?v=20261205p"></script><script src="data/formats.js?v=20261205m"></script><script src="assets/admin-mailings.js?v=20261205m"></script><script src="assets/admin-money.js?v=20261118q"></script><script src="assets/admin-signups.js?v=20261106a"></script><script src="assets/admin-backup.js?v=20261103a"></script><script src="assets/admin-submissions.js?v=20261127ls"></script><script src="data/deals.js"></script><script src="assets/admin-cockpit.js?v=20261207clm"></script><script src="assets/admin-reports.js?v=20261203rep"></script><script src="assets/admin-results.js?v=20261123hq"></script><script src="data/routes.js?v=20261127r"></script><script src="assets/admin-routes.js?v=20261111a"></script><script src="assets/admin-hq.js?v=20261118q"></script><script src="assets/admin-board.js?v=20261121fh"></script><script src="assets/admin-campaigns.js?v=20261127h"></script><script src="assets/admin-command.js?v=20261208bills"></script><script src="assets/admin-listing-edit.js?v=20261209hq"></script><script src="assets/admin-advertisers.js?v=20261121av"></script><script src="assets/admin-nav.js?v=20261209hq"></script><script src="data/qr-codes.js"></script><script src="assets/admin-qr.js?v=20261123hq"></script><script src="assets/stats-report.js?v=20261111mm"></script>
 </body>
 </html>

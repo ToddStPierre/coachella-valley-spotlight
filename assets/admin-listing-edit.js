@@ -95,7 +95,7 @@
   // Shows who owns the listing, their dashboard link, New link and Remove owner. With no owner it shows any
   // pending claim for this listing (Approve / Reject) and a quick "give access" form. Uses the tracker's
   // /admin/owners, /admin/approve, /admin/reject, /admin/newlink and /admin/remove.
-  function ownerLink(o) { return location.origin + location.pathname.replace(/stats\.html$/, "") + "owner.html?b=" + o.slug + "&key=" + o.key; }
+  function ownerLink(o) { return (window.HQ_AREA_URL ? window.HQ_AREA_URL + "/" : location.origin + location.pathname.replace(/stats\.html$/, "")) + "owner.html?b=" + o.slug + "&key=" + o.key; }
   function approvedMsg(d) {
     return d.emailed ? "Approved. The “You’re approved” email went to " + d.emailTo + "."
       : d.emailTo ? "Approved, but the email to " + d.emailTo + " didn’t send. Email them yourself."
