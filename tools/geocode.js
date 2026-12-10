@@ -14,8 +14,10 @@ const fs = require("fs"), path = require("path");
 const { root, loadData, slugOf } = require("./lib");
 const OUT = path.join(root, "data", "geo.js");
 const RETRY = process.argv.includes("--retry");
-const UA = "CoachellaValleySpotlight-geocoder/1.0 (+https://coachellavalleyspotlight.com/contact)";
-const BOX = { s: 33.45, n: 34.1, w: -116.75, e: -115.85 }; // Coachella Valley, with room for Whitewater and Thermal
+const INFO = require("../data/site.js");
+const UA = `${INFO.name.replace(/\s+/g, "")}-geocoder/1.0 (+${INFO.url}/contact)`;
+// Pins outside this box are thrown out. data/site.js can set its own (geoBox); this is the Coachella Valley, with room for Whitewater and Thermal.
+const BOX = INFO.geoBox || { s: 33.45, n: 34.1, w: -116.75, e: -115.85 };
 const inBox = (lat, lng) => lat > BOX.s && lat < BOX.n && lng > BOX.w && lng < BOX.e;
 
 function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
@@ -45,7 +47,7 @@ async function census(todo) {
   const form = new FormData();
   form.append("addressFile", new Blob([rows], { type: "text/csv" }), "addresses.csv");
   form.append("benchmark", "Public_AR_Current");
-  const res = await fetch("https://geocoding.geo.census.gov/geocoder/locations/addressbatch", { method: "POST", body: form, headers: { "User-Agent": UA } });
+  const res = await fetch("https://geocoding.geo.census.gov/geocoder/locations/addressbatch", { method: "POST", body: form, headers: { "User-Agent": UA }, signal: AbortSignal.timeout(240000) });
   if (!res.ok) throw new Error("Census geocoder HTTP " + res.status);
   const out = {};
   for (const line of (await res.text()).split("\n")) {
@@ -67,7 +69,7 @@ async function nominatim(b) {
     for (const k of [...q.keys()]) if (!q.get(k)) q.delete(k);
     await sleep(1100);
     try {
-      const res = await fetch("https://nominatim.openstreetmap.org/search?" + q, { headers: { "User-Agent": UA, "Accept-Language": "en" } });
+      const res = await fetch("https://nominatim.openstreetmap.org/search?" + q, { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) continue;
       const [hit] = await res.json();
       if (hit && inBox(+hit.lat, +hit.lon)) return [+(+hit.lat).toFixed(5), +(+hit.lon).toFixed(5)];

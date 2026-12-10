@@ -6,7 +6,9 @@
   var boxes = document.querySelectorAll("[data-owner-lookup]");
   if (!boxes.length) return;
   var D = (window.CVS && window.CVS.directory) || [], RENDER = window.CVS_RENDER || {}, ROOT = RENDER.root || "";
-  var API = "https://local-spotlight-reservations.toddstpierre.workers.dev";
+  var S = window.SITE || {}, API = S.reservations || "https://local-spotlight-reservations.toddstpierre.workers.dev";
+  // data/site.js can say this area has no postcard yet (postcard: false -> a waitlist step) or no Premium (premium: false).
+  var CARD = S.postcard !== false, PREMIUM = S.premium !== false;
   var ROUTES = [["el-paseo", "El Paseo"], ["sun-city-palm-desert", "Sun City Palm Desert"]];
   // Every route on the calendar (10 since 2026-11-11), once each.
   (window.CVS_MAILINGS || []).forEach(function (m) { if (!ROUTES.some(function (r) { return r[0] === m.route; })) ROUTES.push([m.route, m.name || m.route]); });
@@ -53,16 +55,19 @@
 
   function steps(b) {
     var s = slug(b), claimed = b.claimed || b.premium || b.postcard;
-    var one = claimed
-      ? '<li class="ol-step ol-done"><b>1. Claimed</b><span>This listing is managed by its owner. Is that you? Sign in to edit it.</span><a class="btn btn-ghost" href="' + ROOT + 'account" data-ol="signin">Sign in</a></li>'
-      : '<li class="ol-step"><b>1. Claim it, free</b><span>Fix anything we got wrong, add your description and see how many people view and call you.</span><a class="btn" href="' + ROOT + 'claim?b=' + esc(s) + '" data-ol="claim">Claim my listing</a></li>';
-    var two = b.premium || b.postcard
-      ? '<li class="ol-step ol-done"><b>2. Premium</b><span>Already Premium: photos, hours, your offer and placement above Basic listings.</span></li>'
-      : '<li class="ol-step"><b>2. Stand out with Premium</b><span>Photos, hours and your special right on the listing, placed above the free listings, plus monthly stats. $49 a month.</span><a class="btn btn-ghost" href="' + ROOT + 'advertise#plans" data-ol="premium">See Premium</a></li>';
-    var three = b.postcard
-      ? '<li class="ol-step ol-done"><b>3. On the postcard</b><span>You&rsquo;re on the current Spotlight postcard. Thank you!</span></li>'
-      : '<li class="ol-step"><b>3. Land in nearly 5,000 mailboxes</b><span data-ol-spots>One business per category on the shared postcard, from $300, with Premium free while it runs. Checking open spots&hellip;</span><a class="btn btn-ghost" href="' + ROOT + 'coverage-map" data-ol="postcard">See routes and spots</a></li>';
-    return '<ol class="ol-steps">' + one + two + three + '</ol>';
+    var steps = [];
+    steps.push(claimed
+      ? ['<li class="ol-step ol-done"><b>', 'Claimed</b><span>This listing is managed by its owner. Is that you? Sign in to edit it.</span><a class="btn btn-ghost" href="' + ROOT + 'account" data-ol="signin">Sign in</a></li>']
+      : ['<li class="ol-step"><b>', 'Claim it, free</b><span>Fix anything we got wrong, add your description and see how many people view and call you.</span><a class="btn" href="' + ROOT + 'claim?b=' + esc(s) + '" data-ol="claim">Claim my listing</a></li>']);
+    if (PREMIUM) steps.push(b.premium || b.postcard
+      ? ['<li class="ol-step ol-done"><b>', 'Premium</b><span>Already Premium: photos, hours, your offer and placement above Basic listings.</span></li>']
+      : ['<li class="ol-step"><b>', 'Stand out with Premium</b><span>Photos, hours and your special right on the listing, placed above the free listings, plus monthly stats. $49 a month.</span><a class="btn btn-ghost" href="' + ROOT + 'advertise#plans" data-ol="premium">See Premium</a></li>']);
+    steps.push(!CARD
+      ? ['<li class="ol-step"><b>', 'Get on the postcard waitlist</b><span>The Spotlight postcard is coming to ' + esc(S.region || "your area") + '. One business per category, and the waitlist gets first pick.</span><a class="btn btn-ghost" href="' + ROOT + 'advertise#waitlist" data-ol="postcard">Join the waitlist</a></li>']
+      : b.postcard
+      ? ['<li class="ol-step ol-done"><b>', 'On the postcard</b><span>You&rsquo;re on the current Spotlight postcard. Thank you!</span></li>']
+      : ['<li class="ol-step"><b>', 'Land in nearly 5,000 mailboxes</b><span data-ol-spots>One business per category on the shared postcard, from $300, with Premium free while it runs. Checking open spots&hellip;</span><a class="btn btn-ghost" href="' + ROOT + 'coverage-map" data-ol="postcard">See routes and spots</a></li>']);
+    return '<ol class="ol-steps">' + steps.map(function (x, i) { return x[0] + (i + 1) + ". " + x[1]; }).join("") + '</ol>';
   }
 
   boxes.forEach(function (box, n) {

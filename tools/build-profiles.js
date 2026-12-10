@@ -114,7 +114,9 @@ ${prem && b.image ? `<figure class="profile-ad"><img src="${esc(b.image)}" alt="
 ${showHours ? `<div class="pf-card"><h2>${I.clock} Hours</h2><p class="pf-hours">${esc(b.hours)}</p></div>` : ""}
 ${facts.length ? `<div class="pf-card"><h2>Good to know</h2><dl class="facts">${facts.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>` : ""}
 ${social.length ? `<div class="pf-card"><h2>Follow</h2><ul class="pf-social">${social.map(k => `<li><a href="${esc(b.social[k])}" target="_blank" rel="noopener">${SOCIAL[k]}</a></li>`).join("")}</ul></div>` : ""}
-${owner && !prem ? `<div class="pf-card pf-upsell"><h2>Is this your business?</h2><p>Add your hours, photos, a special offer and live Google reviews with a Premium listing, and see how many people view and call you each month.</p><a class="btn" href="advertise#plans">See Premium</a></div>` : ""}
+${owner && !prem ? (INFO.premium === false // a site without Premium (data/site.js) offers the free claim instead
+  ? `<div class="pf-card pf-upsell"><h2>Is this your business?</h2><p>Claim your free listing to fix your details, add a description and see how many people view and call you.</p><a class="btn" href="claim?b=${esc(slug)}">Claim it free</a></div>`
+  : `<div class="pf-card pf-upsell"><h2>Is this your business?</h2><p>Add your hours, photos, a special offer and live Google reviews with a Premium listing, and see how many people view and call you each month.</p><a class="btn" href="advertise#plans">See Premium</a></div>`) : ""}
 <div class="pf-card pf-owner">
 ${owner ? (b.claimed ? '<p><span class="claimed-badge">&#10003; Verified by owner</span></p>' : `<p><a href="claim.html?b=${slug}">Claim this listing &rarr;</a><br><span>Free. Keep your details up to date yourself.</span></p>`) : ""}
 <p><a href="contact?topic=${encodeURIComponent("Fix or update a listing")}&about=${encodeURIComponent(b.name)}&city=${encodeURIComponent(b.city)}&page=${encodeURIComponent(url)}#form">Suggest an edit &rarr;</a><br><span>See something wrong or out of date?</span></p>

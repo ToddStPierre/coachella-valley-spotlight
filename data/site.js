@@ -18,6 +18,8 @@
     footerNote: "Made in the desert.",           // last words of the footer line
     phone: "(760) 422-5475",
     phoneE164: "+1-760-422-5475",
+    postcard: true,                             // false = no card yet: owner lookup and pages offer the waitlist
+    premium: true,                              // false = the $49/mo Premium upgrade isn't offered on this site
     visit: "cvs-site",                          // the tracker's daily-visitors counter for this site
     utm: "coachellavalleyspotlight",            // utm_source on links out to businesses
     tracker: "https://cvs-tracker.toddstpierre.workers.dev",

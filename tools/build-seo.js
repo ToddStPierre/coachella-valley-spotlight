@@ -30,7 +30,8 @@ ${footer}
 </html>
 `;
 /* Rough city centers (lat, lng), only used to sort "nearby" links by distance. */
-const CITY_LL = { "Desert Hot Springs": [33.961, -116.502], "Palm Springs": [33.830, -116.545], "Cathedral City": [33.780, -116.466], "Rancho Mirage": [33.740, -116.413], "Thousand Palms": [33.820, -116.390], "Palm Desert": [33.722, -116.374], "Indian Wells": [33.718, -116.341], "Bermuda Dunes": [33.743, -116.290], "La Quinta": [33.663, -116.310], "Indio": [33.720, -116.216], "Coachella": [33.680, -116.174] };
+/* A site can set its own towns in data/site.js (towns, townCenters); these are the valley's. */
+const CITY_LL = INFO.townCenters || { "Desert Hot Springs": [33.961, -116.502], "Palm Springs": [33.830, -116.545], "Cathedral City": [33.780, -116.466], "Rancho Mirage": [33.740, -116.413], "Thousand Palms": [33.820, -116.390], "Palm Desert": [33.722, -116.374], "Indian Wells": [33.718, -116.341], "Bermuda Dunes": [33.743, -116.290], "La Quinta": [33.663, -116.310], "Indio": [33.720, -116.216], "Coachella": [33.680, -116.174] };
 const cityDist = (a, b) => { const p = CITY_LL[a], q = CITY_LL[b]; return p && q ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 99; };
 // Build time (Pacific). Weekend pages show it, and fast-changing pages carry it as <lastmod> in the sitemap.
 const BUILT = new Date(), BUILT_DAY = BUILT.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -194,8 +195,8 @@ ${related.length ? `<h2 class="month-head" style="margin-top:48px"><span class="
 
 /* 3b. City pages: city/<slug>/, linked from the Cities menu. The homepage mix (events, deals, businesses, headlines) for one city.
    Cards are pre-rendered here; app.js re-renders the same blocks in the browser with data-city filtering. */
-const CITY_PAGES = ["Desert Hot Springs", "Palm Springs", "Cathedral City", "Thousand Palms", "Rancho Mirage", "Palm Desert", "Indian Wells", "Bermuda Dunes", "La Quinta", "Indio", "Coachella"];
-const DATA_SCRIPTS = '<script src="data/events.js"></script><script src="data/feed-events.js"></script><script src="data/deals.js"></script><script src="data/news.js"></script><script src="data/headlines.js"></script><script src="data/directory.js"></script>';
+const CITY_PAGES = INFO.towns || ["Desert Hot Springs", "Palm Springs", "Cathedral City", "Thousand Palms", "Rancho Mirage", "Palm Desert", "Indian Wells", "Bermuda Dunes", "La Quinta", "Indio", "Coachella"];
+const DATA_SCRIPTS = (INFO.dataFiles || ["events", "feed-events", "deals", "news", "headlines", "directory"]).map(f => `<script src="data/${f}.js"></script>`).join("");
 fs.rmSync(path.join(root, "city"), { recursive: true, force: true });
 const cityPaths = [];
 const GOLF = (() => { const g = { window: {} }; const f = path.join(root, "data", "golf.js"); if (fs.existsSync(f)) require("vm").runInNewContext(fs.readFileSync(f, "utf8"), g); return (g.window.CVS || {}).golf || []; })();
@@ -329,7 +330,7 @@ const weekendPaths = [];
       : counts.length ? `<div class="browse-links"><h2 class="month-head"><span class="stripe-mini"></span>This weekend by city</h2><ul class="link-list">${counts.map(([c, n]) => `<li><a href="this-weekend/${slugify(c)}/">${esc(c)} (${n})</a></li>`).join("")}</ul></div>` : "";
     body += `<div class="seo-copy guide-faq"><h2>This weekend in ${esc(whereShort)}: quick answers</h2>
 <h3>What is there to do in ${esc(where)} this weekend?</h3><p>${items.length ? `${items.length} things are on the calendar for ${esc(longRange)}. ${esc(andList(items.slice(0, 5).map(e => `${e.title} (${e.city})`)))}${items.length > 5 ? ", and more listed above" : ""}.` : `Nothing is listed in ${esc(where)} this weekend yet. Nearby events are listed above.`}</p>
-<h3>What is free to do this weekend?</h3><p>${free.length ? `${esc(andList(free.slice(0, 6).map(e => e.title)))}${free.length > 6 ? `, plus ${free.length - 6} more` : ""}.` : "Nothing on this weekend&rsquo;s list is marked free. Farmers markets, parks and hiking trails always are."} See <a href="local/hiking-trails/">hiking trails</a> and <a href="local/dog-parks/">dog parks</a> for free things to do any day.</p>
+<h3>What is free to do this weekend?</h3><p>${free.length ? `${esc(andList(free.slice(0, 6).map(e => e.title)))}${free.length > 6 ? `, plus ${free.length - 6} more` : ""}.` : "Nothing on this weekend&rsquo;s list is marked free. Farmers markets, parks and hiking trails always are."}${landing.some(p => p.path === "local/hiking-trails/") && landing.some(p => p.path === "local/dog-parks/") ? ' See <a href="local/hiking-trails/">hiking trails</a> and <a href="local/dog-parks/">dog parks</a> for free things to do any day.' : ""}</p>
 <p>Times and details come from each organizer and can change, so check the event&rsquo;s own page before you go. Hosting something that isn&rsquo;t here? <a href="submit">Add it free</a>.</p></div>
 </div></section>`;
     const title = `Things to Do This Weekend in ${city ? city + ", CA" : "the " + INFO.place} (${range})`;
@@ -403,6 +404,7 @@ const eventListSchema = (() => {
 const attrsOf = str => { const a = {}; str.replace(/([\w-]+)(?:="([^"]*)")?/g, (m, k, v) => { a[k] = v === undefined ? "" : v; }); return a; };
 for (const file of ["index.html", "directory.html", "deals.html", "events.html", "news.html", "halloween.html", "welcome.html", "farmers-markets.html", "holidays.html", "for-business.html", "about.html"]) {
   const p = path.join(root, file);
+  if (!fs.existsSync(p)) continue; // a site without this hub page (the lean area sites)
   let html = fs.readFileSync(p, "utf8");
   // Any empty data-list / data-browse block (or one holding only the "Turn on JavaScript" placeholder) gets its cards.
   html = html.replace(/<(div|ol) ([^>]*\bdata-(browse|list)="(\w+)"[^>]*)>(?:<noscript><div class="empty">Turn on JavaScript to see the (?:listings|headlines)\.<\/div><\/noscript>)?(?=<\/(?:div|ol)>)/g, (m, tag, attrs, mode, key) => {
@@ -430,7 +432,7 @@ for (const file of ["index.html", "directory.html", "deals.html", "events.html",
 const golfCtx = { window: {} };
 if (fs.existsSync(path.join(root, "data", "golf.js"))) require("vm").runInNewContext(fs.readFileSync(path.join(root, "data", "golf.js"), "utf8"), golfCtx);
 const golfPaths = ((golfCtx.window.CVS || {}).golf || []).map(c => `golf/${c.slug}/`);
-const urls = ["", "directory", "deals", "events", "agents", "halloween", "welcome", "farmers-markets", "holidays", "bnp-paribas-open", "golf/", "advertise", "submit", "story", "contact", "about", "mailing-area-el-paseo", "mailing-area-la-quinta", "mailing-area-la-quinta-pga-west", "mailing-area-rancho-mirage", "mailing-area-indian-wells", "mailing-calendar", "coverage-map", "for-business", "pricing", "legal"]
+const urls = ["", "directory", "deals", "events", "agents", "halloween", "welcome", "farmers-markets", "holidays", "bnp-paribas-open", "golf/", "advertise", "submit", "story", "contact", "about", "mailing-area-el-paseo", "mailing-area-la-quinta", "mailing-area-la-quinta-pga-west", "mailing-area-rancho-mirage", "mailing-area-indian-wells", "mailing-calendar", "coverage-map", "for-business", "pricing", "legal"].filter(u => u === "" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u + ".html")))
   .concat(cityPaths, weekendPaths, list.map(b => `business/${b.slug}/`), eventPaths, landing.filter(p => p.index).map(p => p.path), golfPaths);
 // Pages whose content changes day to day as events come and go. Only these get <lastmod>, so it stays a signal Google can trust.
 const FRESH = new Set(["", "events", "holidays"].concat(weekendPaths, cityPaths));
@@ -450,28 +452,33 @@ console.log(`sitemap.xml: ${googleUrls.length} pages (${heldPaths.size} thin lis
 /* 3. llms.txt: a plain-text guide to the site for AI assistants (llmstxt.org format). Rebuilt on every deploy so
    the counts stay true. Generated, so it's gitignored like sitemap.xml. */
 {
-  const L = (u, label, note) => `- [${label}](${SITE}/${u})${note ? ": " + note : ""}`;
+  // A link only for a page this site has (the lean area sites leave out golf, pricing, the coverage map...).
+  const has = u => /\.xml$/.test(u) || u === "" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u + ".html"));
+  const L = (u, label, note) => has(u.split("#")[0]) ? `- [${label}](${SITE}/${u})${note ? ": " + note : ""}` : "";
   const biz = list.filter(b => !b.public), places = list.filter(b => b.public), golfCount = ((golfCtx.window.CVS || {}).golf || []).length;
   const cityLinks = landing.filter(p => p.kind === "city" && p.index).sort((a, b) => b.items.length - a.items.length).map(p => L(p.path, `${p.city} businesses`, `${p.items.length} listed`));
   const catLinks = landing.filter(p => p.kind === "category" && p.index).sort((a, b) => b.items.length - a.items.length).slice(0, 25).map(p => L(p.path, p.category, `${p.items.length} listed valley-wide`));
   const weekend = weekendPaths.map(u => L(u, u === "this-weekend/" ? "This weekend in the " + INFO.place : "This weekend in " + u.split("/")[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())));
-  const txt = `# Coachella Valley Spotlight
+  // The valley's intro; a site that sets its own towns in data/site.js gets one written from its settings.
+  const about = INFO.towns ? `A free local guide for people who live in ${INFO.areaServed}. It lists local events, deals and ${biz.length} independent local businesses with real phone numbers. Run by ${INFO.company}. Updated ${BUILT_DAY}.`
+    : `A free local guide for people who live in the Coachella Valley, California (Palm Springs, Cathedral City, Rancho Mirage, Palm Desert, Indian Wells, La Quinta, Indio, Coachella, Desert Hot Springs, Thousand Palms and Bermuda Dunes). It lists local events, deals and ${biz.length} independent local businesses with real phone numbers, plus ${places.length} public places such as parks, trails and golf courses. Run by Todd St. Pierre in Palm Desert. Updated ${BUILT_DAY}.`;
+  const txt = `# ${INFO.name}
 
-> A free local guide for people who live in the Coachella Valley, California (Palm Springs, Cathedral City, Rancho Mirage, Palm Desert, Indian Wells, La Quinta, Indio, Coachella, Desert Hot Springs, Thousand Palms and Bermuda Dunes). It lists local events, deals and ${biz.length} independent local businesses with real phone numbers, plus ${places.length} public places such as parks, trails and golf courses. Run by Todd St. Pierre in Palm Desert. Updated ${BUILT_DAY}.
+> ${about}
 
 Every listed business has its own page with structured data (schema.org). The events calendar and weekend pages are rebuilt daily. Business details come from each business's own ad or website, or its public listings, and owners can claim their listing and correct it.
 
 ## Things to do
-${[L("this-weekend/", "This weekend", "everything happening Friday to Sunday, by day and by town, refreshed daily"), L("events", "Events calendar", `${C.events.length} upcoming events`), L("deals", "Local deals", "current offers from local businesses"), L("golf/", "Golf courses", `${golfCount} golf clubs across the valley`), L("farmers-markets", "Farmers markets", "markets across the valley, with days and times"), L("holidays", "Holiday events"), L("welcome", "New to the valley", "a starter guide for new residents")].concat(weekend.slice(1)).join("\n")}
+${[L("this-weekend/", "This weekend", "everything happening Friday to Sunday, by day and by town, refreshed daily"), L("events", "Events calendar", `${C.events.length} upcoming events`), L("deals", "Local deals", "current offers from local businesses"), L("golf/", "Golf courses", `${golfCount} golf clubs across the valley`), L("farmers-markets", "Farmers markets", "markets across the valley, with days and times"), L("holidays", "Holiday events"), L("welcome", "New to the valley", "a starter guide for new residents")].concat(weekend.slice(1)).filter(Boolean).join("\n")}
 
 ## Local businesses
-${[L("directory", "Business directory", `${biz.length} independent local businesses`)].concat(cityLinks, catLinks).join("\n")}
+${[L("directory", "Business directory", `${biz.length} independent local businesses`)].concat(cityLinks, catLinks).filter(Boolean).join("\n")}
 
 ## For business owners
-${[L("advertise", "Advertise", "the shared Spotlight postcard and Premium listings"), L("pricing", "Postcard pricing", "ads from $300 per mailing"), L("coverage-map", "Postcard coverage map", "Rancho Mirage, Indian Wells, El Paseo in Palm Desert, La Quinta and PGA West routes"), L("for-business", "Find and claim your listing"), L("submit", "Add a free listing or submit an event")].join("\n")}
+${[L("advertise", "Advertise", "the shared Spotlight postcard and Premium listings"), L("pricing", "Postcard pricing", "ads from $300 per mailing"), L("coverage-map", "Postcard coverage map", "Rancho Mirage, Indian Wells, El Paseo in Palm Desert, La Quinta and PGA West routes"), L("for-business", "Find and claim your listing"), L("submit", "Add a free listing or submit an event")].filter(Boolean).join("\n")}
 
 ## About
-${[L("about", "Who runs Spotlight"), L("contact", "Contact and corrections"), L("legal", "Privacy and terms")].join("\n")}
+${[L("about", "Who runs Spotlight"), L("contact", "Contact and corrections"), L("legal", "Privacy and terms")].filter(Boolean).join("\n")}
 
 ## Optional
 ${L("sitemap.xml", "Sitemap", `all ${googleUrls.length} pages`)}

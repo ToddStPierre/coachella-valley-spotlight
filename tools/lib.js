@@ -64,8 +64,11 @@ function exploreLinks(landing, city) {
   const link = (h, t) => `<li><a href="${h}">${esc(t)}</a></li>`;
   const hubs = landing.filter(p => p.kind === "category" && p.index).sort((a, b) => b.items.length - a.items.length || a.category.localeCompare(b.category)).slice(0, 8);
   const town = city && landing.find(p => p.kind === "city" && p.city === city && p.index);
-  return `<section class="section" style="padding-top:0"><div class="wrap"><h2 class="month-head"><span class="stripe-mini"></span>Explore the valley</h2><ul class="link-list">${
-    link("this-weekend/", "Things to do this weekend") + link("holidays", "Holiday events") + link("farmers-markets", "Farmers markets") + link("bnp-paribas-open", "BNP Paribas Open guide") + link("golf/", "Golf courses") +
+  // Guide links only for guides this site has (the lean area sites have none of these); this-weekend/ is built in the same run, golf/ by build-golf from data/golf.js.
+  const has = h => h === "this-weekend/" || (h === "golf/" && fs.existsSync(path.join(root, "data", "golf.js"))) || fs.existsSync(path.join(root, h.endsWith("/") ? h + "index.html" : h + ".html"));
+  const guide = (h, t) => has(h) ? link(h, t) : "";
+  return `<section class="section" style="padding-top:0"><div class="wrap"><h2 class="month-head"><span class="stripe-mini"></span>Explore ${esc(INFO.region)}</h2><ul class="link-list">${
+    guide("this-weekend/", "Things to do this weekend") + guide("holidays", "Holiday events") + guide("farmers-markets", "Farmers markets") + guide("bnp-paribas-open", "BNP Paribas Open guide") + guide("golf/", "Golf courses") +
     (town ? link(town.path, `All ${city} businesses`) : "") + hubs.map(p => link(p.path, p.category)).join("")}</ul></div></section>`;
 }
 

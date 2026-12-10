@@ -10,6 +10,7 @@
       parentOrganization = More Views Pro.
    4. <script src="data/site.js"> before assets/app.js, so scripts can read window.SITE.
    5. assets/style.css?v=<content hash>, so a style change always reaches returning visitors.
+   6. The Google Analytics id (site.js gaId); with none, analytics is off.
    Usage: node tools/build-brand.js [--check]   (--check: report pages that would change, write nothing) */
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const root = path.join(__dirname, "..");
@@ -52,6 +53,10 @@ function stamp(html) {
   });
   // 4. data/site.js before app.js (same path prefix app.js uses).
   if (s.indexOf("data/site.js") < 0) s = s.replace(/<script src="([^"]*)assets\/app\.js/, (m, pre) => `<script src="${pre}data/site.js"></script>` + m);
+  // 6. Google Analytics id from site.js (no id = analytics stays off; the gtag() stub still exists for the scripts).
+  s = s.replace(/gtag\('config', '[^']*'\)/g, `gtag('config', '${SITE.gaId || ""}')`)
+       .replace(/googletagmanager\.com\/gtag\/js\?id=[A-Za-z0-9-]*/g, "googletagmanager.com/gtag/js?id=" + (SITE.gaId || ""))
+       .replace(/\bvar off = (?:false|true);/, "var off = " + (SITE.gaId ? "false" : "true") + ";");
   // 5. Stylesheet version from its content.
   s = s.replace(/assets\/style\.css\?v=[A-Za-z0-9]+/g, "assets/style.css?v=" + cssHash);
   return s;
