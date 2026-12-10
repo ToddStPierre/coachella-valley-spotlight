@@ -56,7 +56,7 @@
     var hqSite = /^[a-z]{2,10}$/.test(q.get("site") || "") ? q.get("site") : "";
     out.innerHTML = '<div class="empty">Opening More Views Pro HQ&hellip;</div>';
     // Only hand over a key the tracker accepts; an old one is dropped and you sign in again (no loop between sites).
-    fetch(API + "/visitors?key=" + encodeURIComponent(adminKey)).then(function (r) {
+    fetch(API + "/admin/backups?key=" + encodeURIComponent(adminKey)).then(function (r) {
       if (r.ok) return location.replace(HQ_URL + "#k=" + encodeURIComponent(adminKey) + (hqSite ? "&site=" + hqSite : ""));
       try { sessionStorage.removeItem("cvs_admin"); } catch (e) {}
       q.delete("admin"); location.replace(location.pathname + "?" + q);
