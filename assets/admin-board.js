@@ -106,7 +106,7 @@
   }
   function draw() {
     var html = '<div class="bd-tools"><div class="bd-legend"><span><i style="background:var(--hq-green)"></i>Sold (paid)</span><span><i style="background:var(--hq-gold)"></i>Held, waiting on payment</span><span><i style="background:#ddd2c3"></i>Open</span></div>' +
-      '<span class="bd-note">' + (st.cards.some(function (c) { return c.mail === st.view && fmtOfCard(c) === "9x12"; }) ? "9 x 12 prices: Full $350 · Half $175 · joined spots add up · mails at $2,625 sold (break-even)" : "Prices: 1 spot $300 · 2 spots $550 · 2×2 block $1,000 · full side $2,000") + "</span></div>" +
+      '<span class="bd-note">' + (st.cards.some(function (c) { return c.mail === st.view && fmtOfCard(c) === "9x12"; }) ? "9 x 12 prices: Full $350 · Half $175 · joined spots add up · target $" + ((st.cards.filter(function (c) { return c.mail === st.view && c.minDollars; })[0] || {}).minDollars || 3500).toLocaleString() + " a card · mails once paid covers its costs (about $2,350 if Todd mails it, $2,700 full service)" : "Prices: 1 spot $300 · 2 spots $550 · 2×2 block $1,000 · full side $2,000") + "</span></div>" +
       (st.live ? "" : '<div class="bd-warn"><b>Read-only for now.</b> Names and spot editing turn on once the reservations Worker update is deployed. Until then this shows what the public board shows.</div>');
     var ds = dates();
     if (ds.length > 1) html += '<div class="bd-mails" role="tablist" aria-label="Which mailing">' + ds.map(function (d) {
