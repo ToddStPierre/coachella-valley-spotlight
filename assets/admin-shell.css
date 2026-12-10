@@ -828,3 +828,43 @@ button.cc-check.on::after { content: ""; width: 4px; height: 8px; border: solid 
 .cc-bill { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: 13px; padding: 3px 0; border-top: 1px dashed var(--hq-line); }
 .cc-bill small { grid-column: 1 / -1; color: #8a7d70; font-size: 11.5px; }
 .cc-bill.paid span, .cc-bill.paid b { color: var(--hq-green); }
+
+/* ---------- HQ sign-in screen (moreviews.pro/hq/ when signed out, 2026-12-10; built by hqSignIn in stats.html) ---------- */
+body.hq-login-on { overflow: hidden; }
+body.hq-login-on .site-header, body.hq-login-on .site-footer, body.hq-login-on main, body.hq-login-on .skip-link { display: none !important; }
+.hq-login-screen {
+  position: fixed; inset: 0; z-index: 100; overflow: auto; display: grid; place-items: center; padding: 32px 18px;
+  background:
+    radial-gradient(700px 420px at 0% 0%, rgba(240, 163, 58, .18), transparent 70%),
+    radial-gradient(640px 480px at 100% 100%, rgba(201, 102, 122, .14), transparent 70%),
+    #15110e;
+  color: #cfc4b8; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+.hq-login-box { width: 100%; max-width: 400px; }
+.hq-login-brand { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 22px; color: #fff; }
+.hq-login-brand svg { width: 42px; height: 42px; flex: none; filter: drop-shadow(0 2px 8px rgba(240, 163, 58, .35)); }
+.hq-login-brand b { display: block; font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -.01em; line-height: 1.1; }
+.hq-login-brand small { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #f0a33a; margin-top: 3px; }
+.hq-login {
+  display: grid; gap: 14px; padding: 28px; border-radius: 16px; background: #fff; color: #1c1713;
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .2);
+}
+.hq-login h1 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; color: #1c1713; }
+.hq-login .hq-login-sub { margin: -6px 0 4px; color: #6f6359; font-size: 14px; }
+.hq-login label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #6f6359; }
+.hq-login input {
+  font: 500 15px/1.3 system-ui, sans-serif; color: #1c1713; padding: 11px 12px; border-radius: 10px;
+  border: 1px solid #e9e2d7; background: #fbf9f6; outline: none; box-sizing: border-box; width: 100%;
+}
+.hq-login input:focus { border-color: #d9552b; box-shadow: 0 0 0 3px #fbe6dc; background: #fff; }
+.hq-login button {
+  all: unset; box-sizing: border-box; text-align: center; cursor: pointer; margin-top: 4px; padding: 12px 16px; border-radius: 10px;
+  background: #d9552b; color: #fff; font: 600 15px/1.2 system-ui, sans-serif;
+}
+.hq-login button:hover { background: #c44a22; }
+.hq-login button:focus-visible { box-shadow: 0 0 0 3px #fbe6dc; }
+.hq-login button:disabled { opacity: .6; cursor: default; }
+.hq-login .form-status { margin: 0; font-size: 14px; color: #1c1713; }
+.hq-login .form-status:empty { display: none; }
+.hq-login-reset { justify-self: center; font-size: 13.5px; color: #6f6359; text-decoration: underline; text-underline-offset: 3px; }
+.hq-login-reset:hover { color: #1c1713; }
