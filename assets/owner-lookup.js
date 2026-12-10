@@ -58,7 +58,7 @@
     var steps = [];
     steps.push(claimed
       ? ['<li class="ol-step ol-done"><b>', 'Claimed</b><span>This listing is managed by its owner. Is that you? Sign in to edit it.</span><a class="btn btn-ghost" href="' + ROOT + 'account" data-ol="signin">Sign in</a></li>']
-      : ['<li class="ol-step"><b>', 'Claim it, free</b><span>Fix anything we got wrong, add your description and see how many people view and call you.</span><a class="btn" href="' + ROOT + 'claim?b=' + esc(s) + '" data-ol="claim">Claim my listing</a></li>']);
+      : ['<li class="ol-step"><b>', 'Claim it, free</b><span>Fix anything we got wrong, add your description and get the Verified by owner badge.</span><a class="btn" href="' + ROOT + 'claim?b=' + esc(s) + '" data-ol="claim">Claim my listing</a></li>']);
     if (PREMIUM) steps.push(b.premium || b.postcard
       ? ['<li class="ol-step ol-done"><b>', 'Premium</b><span>Already Premium: photos, hours, your offer and placement above Basic listings.</span></li>']
       : ['<li class="ol-step"><b>', 'Stand out with Premium</b><span>Photos, hours and your special right on the listing, placed above the free listings, plus monthly stats. $49 a month.</span><a class="btn btn-ghost" href="' + ROOT + 'advertise#plans" data-ol="premium">See Premium</a></li>']);
