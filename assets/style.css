@@ -2491,3 +2491,13 @@ h1 { font-weight: 700; line-height: 1.02; }
 .foot-social a { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.08); color: #f5ede1; transition: background .15s, color .15s; }
 .foot-social a:hover { background: var(--gold); color: #221c18; text-decoration: none; }
 .foot-social svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* 2026-12-10: new "Sunny" logo (sun in sunglasses) replaced the mountain-and-sunset-stripes mark.
+   Wordmark: "Coachella Valley" in bold Fraunces over a big orange italic "Spotlight". */
+.brand { font-size: 17px; font-variation-settings: "SOFT" 100; }
+.brand small { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 27px; line-height: 1; letter-spacing: -.01em; text-transform: none; color: var(--sun); font-variation-settings: "SOFT" 100; margin-top: 1px; }
+.site-footer .brand small { color: var(--gold); }
+.brand-mark { width: 46px; height: 46px; }
+@media (max-width: 380px) { .site-header .brand { font-size: 15px; } .site-header .brand small { font-size: 23px; } .site-header .brand-mark { width: 38px; height: 38px; } }
+.site-footer .brand-mark path { fill: none; }
+@media (min-width: 921px) and (max-width: 1023px) { .brand span { font-size: 15px; } .brand small { font-size: 23px; } .brand-mark { width: 38px; height: 38px; } }
