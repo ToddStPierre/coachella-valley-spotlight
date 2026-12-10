@@ -48,10 +48,19 @@ var HQ_SUB = window.HQ_PAGE && window.HQ_AREAS ? window.HQ_AREAS[window.HQ_SITE]
       }).join("");
     }).join("") + "</nav>" +
     '<div class="hq-side-foot"><a href="' + (window.HQ_AREA_URL ? window.HQ_AREA_URL + "/" : "./") + '" target="_blank" rel="noopener">' + ic.globe + "View the live site</a>" +
+    '<button type="button" class="hq-signout" id="hq-signout"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button>' +
     '<div class="hq-me"><i>T</i><div><b>Todd</b><small>Admin</small></div></div></div>';
 
   var main = document.createElement("div"); main.className = "hq-main";
   if (window.HQ_MOUNT) window.HQ_MOUNT(side); // area switcher (More Views Pro HQ only)
+  // Sign out (2026-12-10): forget this tab's admin key, sign the Spotlight account out, and reload to the sign-in form.
+  side.querySelector("#hq-signout").addEventListener("click", function () {
+    this.disabled = true;
+    try { sessionStorage.removeItem("cvs_admin"); sessionStorage.removeItem("cvs_admin_retry"); } catch (e) {}
+    var done = function () { location.replace(location.origin + location.pathname); };
+    var A = window.CVS_AUTH;
+    (A && A.signOut ? Promise.resolve(A.signOut()) : Promise.resolve()).then(done, done);
+  });
   main.innerHTML = '<header class="hq-top"><button type="button" class="hq-burger" aria-label="Menu">' + ic.menu + '</button><div class="hq-crumb">' + HQ_NAME + ' / <b id="hq-crumb"></b></div>' +
     '<button type="button" class="hq-search" id="hq-search">' + ic.search + "<span>Search businesses, sections, actions</span><kbd>⌘K</kbd></button>" +
     '<div class="hq-actions"><button type="button" class="hq-btn ghost" data-act="hold">' + ic.card + '<span>Hold a spot</span></button><button type="button" class="hq-btn" data-act="new">' + ic.plus + "<span>New listing</span></button></div></header>" +

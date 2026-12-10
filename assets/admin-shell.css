@@ -80,6 +80,9 @@ body.is-admin .adm-off { display: none !important; }
 .hq-side-foot { padding: 14px 16px 18px; border-top: 1px solid rgba(255, 255, 255, .06); display: grid; gap: 10px; }
 .hq-side-foot a { color: var(--hq-side-ink); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .hq-side-foot a:hover { color: #fff; }
+.hq-signout { all: unset; cursor: pointer; color: var(--hq-side-ink); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.hq-signout:hover, .hq-signout:focus-visible { color: #fff; }
+.hq-signout:disabled { opacity: .5; cursor: default; }
 .hq-me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .hq-me i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; color: var(--hq-side); background: linear-gradient(135deg, var(--hq-gold), #e07a3b); }
 .hq-me b { display: block; color: #fff; font-weight: 600; }
