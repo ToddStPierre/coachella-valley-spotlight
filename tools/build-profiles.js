@@ -11,6 +11,25 @@ const GEO = (() => { const g = path.join(root, "data", "geo.js"), ctx = { window
 const nice = d => { const [y, m, dd] = d.split("-").map(Number); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1] + " " + dd + ", " + y; };
 const outbound = u => { try { const x = new URL(u); x.searchParams.set("utm_source", INFO.utm); x.searchParams.set("utm_medium", "profile"); return x.toString(); } catch { return u; } };
 
+// vCard 3.0 for "Save to contacts". Escapes per RFC 2426, CRLF line endings, long lines folded at 75 characters.
+function vcard(b, slug, tel) {
+  const v = s => String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  const fold = l => { const out = []; while (l.length > 75) { out.push(l.slice(0, 75)); l = " " + l.slice(75); } out.push(l); return out.join("\r\n"); };
+  // X-ABShowAs:COMPANY makes iPhone file it as a business (by name, with a building icon); Android reads FN/N/ORG.
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + v(b.name), "N:" + v(b.name) + ";;;;", "ORG:" + v(b.name), "X-ABShowAs:COMPANY"];
+  if (tel) lines.push("TEL;TYPE=WORK,VOICE:" + v(b.phone));
+  if (b.address) {
+    // "73705 El Paseo, Palm Desert, CA 92260" -> street, city, state, ZIP
+    const parts = b.address.split(",").map(x => x.trim()), zip = (b.address.match(/\b(\d{5})(?:-\d{4})?\s*$/) || [])[1] || "";
+    const street = parts.length > 2 ? parts.slice(0, parts.length - 2).join(", ") : parts[0];
+    lines.push("ADR;TYPE=WORK:;;" + v(street) + ";" + v(b.city || parts[parts.length - 2] || "") + ";CA;" + zip + ";USA");
+  }
+  if (b.url) lines.push("URL:" + v(b.url));
+  lines.push("NOTE:" + v((b.service || b.category ? (b.service || b.category) + ". " : "") + "Saved from " + INFO.name + ": " + SITE + "/business/" + slug + "/"));
+  lines.push("END:VCARD");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
 fs.rmSync(path.join(root, "business"), { recursive: true, force: true });
 for (const b of list) {
   const slug = slugOf(b);
@@ -85,6 +104,7 @@ ${b.postcard || prem ? '<span class="pf-badge">' + (b.postcard ? "Sponsor &middo
 <p class="pf-lede">${esc(b.blurb)}</p>
 <div class="cta-row">
 ${tel ? `<a class="btn" href="tel:${tel}" data-track="call">Call ${esc(b.phone)}</a>` : ""}
+${tel || b.url || b.address ? `<a class="btn btn-ghost" href="business/${slug}/contact.vcf" data-contact title="Add ${esc(b.name)} to your phone's contacts"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg> Save to contacts</a>` : ""}
 ${b.url ? `<a class="btn btn-ghost" href="${esc(outbound(b.url))}" target="_blank" rel="noopener" data-track="website">Visit website &rarr;</a>` : ""}
 ${b.googlePlaceId ? `<a class="btn btn-ghost" href="https://search.google.com/local/writereview?placeid=${esc(b.googlePlaceId)}" target="_blank" rel="noopener" data-track="review">Leave a Google review</a>` : ""}
 <button type="button" class="btn btn-ghost fav-btn" data-fav="biz:${slug}" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.4-9.3C1.4 8.3 3.2 4.8 6.6 4.5c2-.2 3.7.9 5.4 2.9 1.7-2 3.4-3.1 5.4-2.9 3.4.3 5.2 3.8 4 6.7-1.9 4.7-9.4 9.3-9.4 9.3Z"/></svg><span>Save</span></button>
@@ -134,5 +154,8 @@ ${footer}
 `;
   fs.mkdirSync(path.join(root, "business", slug), { recursive: true });
   fs.writeFileSync(path.join(root, "business", slug, "index.html"), html);
+  // Save to contacts (2026-12-10): a vCard 3.0 file beside the page. iPhone Safari opens it as a contact card with
+  // "Create New Contact"; Android opens it in the Contacts app. Made from the listing on every build, so it's always current.
+  if (tel || b.url || b.address) fs.writeFileSync(path.join(root, "business", slug, "contact.vcf"), vcard(b, slug, tel));
   console.log("built business/" + slug + "/");
 }
