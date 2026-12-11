@@ -2548,3 +2548,32 @@ h1 { font-weight: 700; line-height: 1.02; }
 @media (min-width: 1024px) { .nx-town-name { font-size: 24px; } }
 .nx-empty { padding: 18px 4px; color: var(--nx-muted); border-bottom: 1px solid var(--nx-hair); }
 .nx-empty a { color: var(--nx-ink); }
+
+/* 2026-12-10 (Todd asked): the desert picture behind the sponsored box is gone; its spinning and
+   twinkling stars now sit around the box itself. */
+.h-panel { position: relative; }
+.h-star { position: absolute; z-index: 3; pointer-events: none; overflow: visible; transform-box: fill-box; transform-origin: center; }
+.h-star--big { width: 84px; height: 84px; top: -42px; right: -30px; animation: hSpin 28s linear infinite; }
+.h-star--a { width: 34px; height: 34px; top: 28px; left: -40px; animation: hTwk 3.2s ease-in-out infinite; }
+.h-star--b { width: 26px; height: 26px; bottom: -40px; right: 64px; animation: hTwk 3.2s 1.1s ease-in-out infinite; }
+.h-star--c { width: 28px; height: 28px; bottom: 56px; left: -44px; animation: hTwk 3.2s 2.1s ease-in-out infinite; }
+.h-star--d { width: 22px; height: 22px; top: -34px; left: 38%; animation: hTwk 3.2s .5s ease-in-out infinite; }
+.h-hero { overflow-x: clip; }
+@media (min-width: 921px) {
+  .h-hero-side { display: flex; align-items: center; justify-content: center; padding: 48px 56px; }
+  .h-hero-side .h-panel { margin: 0; width: min(100%, 460px); }
+}
+@media (max-width: 920px) {
+  .h-panel { margin: 40px auto 36px; width: min(100% - 56px, 440px); }
+  .h-star--big { width: 64px; height: 64px; top: -32px; right: -22px; }
+  .h-star--a { left: -30px; width: 26px; height: 26px; }
+  .h-star--c { left: -32px; width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .h-star { animation: none !important; } }
+.h-panel { min-width: 0; }
+.h-panel .hp-slides { grid-template-columns: minmax(0, 1fr); }
+.h-panel .hp-slide { min-width: 0; }
+@media (min-width: 921px) and (max-width: 1180px) {
+  .h-hero-side { padding: 44px 30px 40px 52px; }
+}
+@media (min-width: 921px) and (max-width: 1180px) { .h-star--a { left: -26px; top: 60px; width: 26px; height: 26px; } }
