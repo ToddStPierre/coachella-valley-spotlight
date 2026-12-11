@@ -554,8 +554,9 @@ body.is-admin .bd-mails { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 
 @media (max-width: 640px) { .av-row { flex-direction: column; } .av-thumb { width: 100%; height: 180px; } .av-tools .hq-btn { margin-left: 0; } }
 
 /* ---------- Command center (2026-12-06, assets/admin-command.js) ---------- */
-#cc-admin { display: grid; gap: 34px; }
-#cc-admin section { display: grid; gap: 14px; }
+#cc-admin, #team-admin { display: grid; gap: 34px; }
+#cc-admin section, #team-admin section { display: grid; gap: 14px; }
+.cc-allareas { margin: 0 0 -18px; font-size: 13px; color: var(--muted, #6b6259); }
 .cc-sec-h { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .cc-sec-h h2 { margin: 0; font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
 .cc-sec-h p { margin: 0; font-size: 13px; color: var(--hq-ink-3); }

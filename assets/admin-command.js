@@ -14,6 +14,14 @@
   var esc = HQ.esc, ic = HQ.icons;
   var box = document.createElement("div"); box.id = "cc-admin";
   document.getElementById("st-out").before(box);
+  // Team page (2026-12-10, Todd): Needs you, The team, Who's doing what and the Staff activity log are the same for
+  // every area, so they moved off the Command center onto their own sidebar page (#team, panel #team-admin).
+  // Both panels share one state and one set of click handlers (on() / q() / inside() below).
+  var tbox = document.createElement("div"); tbox.id = "team-admin";
+  box.after(tbox);
+  function on(t, f, c) { box.addEventListener(t, f, c); tbox.addEventListener(t, f, c); }
+  function q(sel) { return box.querySelector(sel) || tbox.querySelector(sel); }
+  function inside(el) { return !!el && (box.contains(el) || tbox.contains(el)); }
 
   var st = { team: null, published: null, decisions: [], lines: null, board: null, ads: null, err: null, filter: "all", attach: {} };
   var DAY = 864e5;
@@ -141,7 +149,7 @@
     [].forEach.call(list || [], function (f) { if (cur.length < 5) cur.push(f); else HQ.toast("Up to 5 files at a time."); });
     if (cur.reduce(function (t, f) { return t + f.size; }, 0) > FILE_MAX) HQ.toast("That's too big. Files can be 10 MB in all.");
     else st.attach[id] = cur;
-    var el = box.querySelector('[data-todo="' + id + '"] .cc-chips'); if (el) el.innerHTML = chipsHtml(id);
+    var el = q('[data-todo="' + id + '"] .cc-chips'); if (el) el.innerHTML = chipsHtml(id);
   }
   function readFiles(files) {
     return Promise.all((files || []).map(function (f) {
@@ -457,18 +465,19 @@
   }
 
   function draw() {
-    if (st.err && !st.team) { box.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
-    var open = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) ? document.activeElement : null;
+    if (st.err && !st.team) { box.innerHTML = tbox.innerHTML = '<div class="cc-card"><h3>Command center</h3><p>Couldn\'t load the team status (' + esc(st.err) + "). The rest of HQ still works.</p></div>"; return; }
+    var open = document.activeElement && inside(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) ? document.activeElement : null;
     if (open) return; // don't wipe a note Todd is typing; the next draw catches up
-    box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#cc-activity" data-open-log>Staff activity log &darr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + accountsCard() + "</div></section>" + needsYou() + team() + work() + activityLog() + stamp();
+    box.innerHTML = statsStrip() + '<section><div class="cc-sec-h"><h2><span class="cc-orbit" aria-hidden="true"></span>Where the business stands</h2><p>The goal, this month, and the cards being sold right now. <a href="#team">Team &rarr;</a></p></div><div class="cc-stand">' + goalCard() + cardsInFlight() + accountsCard() + "</div></section>";
+    tbox.innerHTML = (window.HQ_SITE ? '<p class="cc-allareas">All areas. This page is the same whichever area you pick.</p>' : "") + needsYou() + team() + work() + activityLog() + stamp();
   }
 
   // ---- Clicks ----
-  box.addEventListener("toggle", function (e) {
+  on("toggle", function (e) {
     if (e.target.classList && e.target.classList.contains("cc-log")) st.logOpen = e.target.open;
     if (e.target.classList && e.target.classList.contains("cc-draft")) st.draftOpen = e.target.open ? e.target.dataset.draft : (st.draftOpen === e.target.dataset.draft ? null : st.draftOpen);
   }, true);
-  box.addEventListener("click", function (e) {
+  on("click", function (e) {
     if (e.target.closest("[data-open-log]")) {
       e.preventDefault(); st.logOpen = true; draw();
       var sec = document.getElementById("cc-activity"); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -493,7 +502,7 @@
     if (tli && e.target.closest("[data-todo-done],[data-todo-note],[data-todo-send],[data-todo-undo]")) {
       e.preventDefault();
       var tid = tli.dataset.todo, title = (tli.querySelector(":scope > div > b") || {}).textContent || "General note";
-      if (e.target.closest("[data-todo-note]")) { st.noteOpen = tid; draw(); var inp = box.querySelector('[data-todo="' + tid + '"] input'); if (inp) inp.focus(); return; }
+      if (e.target.closest("[data-todo-note]")) { st.noteOpen = tid; draw(); var inp = q('[data-todo="' + tid + '"] input'); if (inp) inp.focus(); return; }
       var un = e.target.closest("[data-todo-undo]");
       if (un) {
         HQ.post(HQ.TRACKER, "/admin/team", { op: "undo", did: +un.dataset.todoUndo }).then(function () {
@@ -549,16 +558,16 @@
     var p = e.target.closest("[data-person]");
     if (p) openPerson(p.dataset.person);
   });
-  box.addEventListener("change", function (e) {
+  on("change", function (e) {
     if (!e.target.matches("[data-todo-file]")) return;
     var li = e.target.closest("[data-todo]"); addFiles(li.dataset.todo, e.target.files); e.target.value = "";
   });
-  box.addEventListener("paste", function (e) {
+  on("paste", function (e) {
     if (!e.target.matches(".cc-todo-form input[type=text]") || !e.clipboardData || !e.clipboardData.files.length) return;
     e.preventDefault(); addFiles(e.target.closest("[data-todo]").dataset.todo, e.clipboardData.files);
   });
-  box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-todo-form input")) { e.preventDefault(); e.target.closest("[data-todo]").querySelector("[data-todo-send]").click(); return; } if (e.key === "Escape" && e.target.matches(".cc-todo-form input") && st.noteOpen) { st.noteOpen = null; e.target.blur(); draw(); } });
-  box.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
+  on("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-todo-form input")) { e.preventDefault(); e.target.closest("[data-todo]").querySelector("[data-todo-send]").click(); return; } if (e.key === "Escape" && e.target.matches(".cc-todo-form input") && st.noteOpen) { st.noteOpen = null; e.target.blur(); draw(); } });
+  on("keydown", function (e) { if (e.key === "Enter" && e.target.matches(".cc-app input")) { e.preventDefault(); var b = e.target.closest("[data-app]").querySelector('[data-decide="approved"]'); if (b) b.focus(); } });
   // Keep what Todd types in a call form, so a redraw never loses it.
   function callField(e) {
     var el = e.target.closest("[data-cf]"), form = el && el.closest("[data-call-form]"); if (!form) return;
@@ -566,8 +575,8 @@
     dr[el.dataset.cf] = el.value;
     if (el.dataset.cf === "leadName") { var m = (st.leads || []).filter(function (l) { return l.Business === el.value; })[0]; if (m) { dr.lead = m.id; el.blur(); draw(); } }
   }
-  box.addEventListener("input", callField); box.addEventListener("change", callField);
-  box.addEventListener("focusout", function () { setTimeout(function () { if (!box.contains(document.activeElement)) draw(); }, 50); });
+  on("input", callField); on("change", callField);
+  on("focusout", function () { setTimeout(function () { if (!inside(document.activeElement)) draw(); }, 50); });
 
   function openPerson(id) {
     var m = member(id); if (!m) return;
