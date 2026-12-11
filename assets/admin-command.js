@@ -244,9 +244,34 @@
   }
 
   // ---- 2. Where the business stands ----
+  // Area (More Views Pro HQ, 2026-12-10, Todd): the goal chart shows only the picked area's cards. The CRO ledger tags
+  // each sale and card bill with its route, and the team snapshot splits every month by route (months[].routes).
+  // Fixed costs have no route, so they're left out of an area's numbers. An area's routes are the ones its own
+  // data files name (same rule as admin-board.js). Money set aside stays shared (one set of accounts for all areas).
+  var AREA_ROUTES = null;
+  if (window.HQ_SITE) {
+    AREA_ROUTES = {};
+    (window.CVS_ROUTES || []).forEach(function (c) { AREA_ROUTES[c.id] = 1; });
+    (window.CVS_MAILINGS || []).forEach(function (m) { AREA_ROUTES[m.route] = 1; });
+  }
+  function inArea(route) { return !AREA_ROUTES || !route || !!AREA_ROUTES[route]; }
+  function areaName() { return window.HQ_AREAS && window.HQ_AREAS[window.HQ_SITE] ? window.HQ_AREAS[window.HQ_SITE].name : ""; }
+  function areaMonths(list) {
+    if (!AREA_ROUTES) return list;
+    return list.map(function (m) {
+      if (!m.routes) return m; // older snapshot without the split: business numbers
+      var o = { month: m.month, target: m.target, income: 0, costs: 0, fees: 0, unconfirmed: 0, profit: 0 };
+      Object.keys(m.routes).forEach(function (r) {
+        if (!AREA_ROUTES[r]) return;
+        var x = m.routes[r]; ["income", "costs", "fees", "unconfirmed", "profit"].forEach(function (f) { o[f] += x[f] || 0; });
+      });
+      return o;
+    });
+  }
   function goalCard() {
     var T = st.team; if (!T) return '<div class="cc-card cc-goal"><h3>The goal</h3><div class="cc-empty">Loading…</div></div>';
-    var months = (T.months || []).filter(function (m) { return m.income || m.target; });
+    var split = AREA_ROUTES && (T.months || []).some(function (m) { return m.routes; });
+    var months = areaMonths(T.months || []).filter(function (m) { return m.income || m.costs || m.target; });
     var max = Math.max.apply(null, months.map(function (m) { return Math.max(m.profit, m.target || 0); }).concat([T.goal.amount]));
     var nowKey = new Date().toISOString().slice(0, 7);
     var cur = months.filter(function (m) { return m.month === nowKey; })[0] || months.filter(function (m) { return m.income; }).slice(-1)[0];
@@ -260,10 +285,11 @@
         '<div class="cc-bar-col">' + (t != null ? '<i class="cc-tgt" style="bottom:' + t + '%"><span>' + usd(m.target) + "</span></i>" : "") + '<b style="height:' + (m.income ? h : 0) + '%"' + (open ? ' class="open"' : "") + "></b></div><small>" + label + "</small></div>";
     }).join("");
     return '<div class="cc-card cc-goal"><h3>' + esc(T.goal.label) + ' <a href="#mailings">Money &rarr;</a></h3>' +
+      (split ? '<p class="cc-fine">' + esc(areaName() || "This area") + " only</p>" : "") +
       '<div class="cc-goal-top"><div><small>Profit ' + (cur ? new Date(cur.month + "-15").toLocaleDateString("en-US", { month: "long" }) : "") + (cur && cur.unconfirmed ? " (not final)" : "") + "</small><b>" + (cur ? usd(cur.profit) : "—") + "</b></div>" +
       (next ? "<div><small>Next target · " + new Date(next.month + "-15").toLocaleDateString("en-US", { month: "long" }) + "</small><b>" + usd(next.target) + "</b></div>" : "") +
       "<div><small>Months to the goal</small><b>" + left + "</b></div></div>" +
-      '<div class="cc-bars">' + bars + "</div><p class=\"cc-fine\">Bars are profit after printing, postage, fixed costs and estimated Stripe fees (" + esc(who("cro")) + "'s books). Lines are the monthly targets. A light bar isn't final yet.</p></div>";
+      '<div class="cc-bars">' + bars + "</div><p class=\"cc-fine\">" + (split ? "Bars are this area's card profit after printing, postage and estimated Stripe fees (" + esc(who("cro")) + "'s books). Fixed costs aren't tied to an area, so they're left out here. Lines are the whole business's monthly targets." : "Bars are profit after printing, postage, fixed costs and estimated Stripe fees (" + esc(who("cro")) + "'s books). Lines are the monthly targets.") + " A light bar isn't final yet.</p></div>";
   }
 
   function cardsInFlight() {
@@ -307,7 +333,12 @@
   function money2(n) { return (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   // Card costs: Todd pays printing and postage straight from Stripe (2026-12-08), so this tile lists each card's bills.
   function cardCostsTile(a) {
-    var cards = [];
+    var cards = [], bills = a.bills.filter(function (b) { return inArea(b.route); });
+    if (bills.length !== a.bills.length) {
+      a = Object.assign({}, a, { bills: bills });
+      a.to_pay = Math.round(bills.reduce(function (n, b) { return n + (b.paid ? 0 : b.amount); }, 0) * 100) / 100;
+      a.paid_out = Math.round(bills.reduce(function (n, b) { return n + (b.paid ? b.amount : 0); }, 0) * 100) / 100;
+    }
     a.bills.forEach(function (b) { var c = cards.filter(function (x) { return x.card === b.card && x.mail === b.mail; })[0]; if (!c) { c = { card: b.card, mail: b.mail, list: [] }; cards.push(c); } c.list.push(b); });
     var pill = a.to_pay > 0 ? '<span class="cc-pill wait">To pay ' + money2(a.to_pay) + "</span>" : '<span class="cc-pill ok">All paid</span>';
     return '<div class="cc-acct cc-acct-cards"><div class="cc-acct-h"><b>' + esc(a.name) + "</b>" + pill + "</div>" +
@@ -318,14 +349,14 @@
             (b.paid ? "Paid" + (b.from ? " from " + esc(b.from) : "") + " " + short(b.date) : "Due " + short(b.date) + (b.from ? ", from " + esc(b.from) : "")) + "</small></div>";
         }).join("") + "</div>";
       }).join("") : '<div class="cc-acct-sh">No card bills right now.</div>') +
-      '<small class="cc-acct-p">Printing and postage for the cards in the mail now. Paid straight from Stripe.' + (a.paid_out ? " " + money2(a.paid_out) + " paid so far." : "") + "</small></div>";
+      '<small class="cc-acct-p">Printing and postage for ' + (AREA_ROUTES ? esc(areaName() || "this area") + "'s" : "the") + ' cards in the mail now. Paid straight from Stripe.' + (a.paid_out ? " " + money2(a.paid_out) + " paid so far." : "") + "</small></div>";
   }
   function accountsCard() {
     var A = st.team && st.team.accounts; if (!A || !A.accounts) return "";
     var groups = [];
     A.accounts.forEach(function (a) { var g = groups.filter(function (x) { return x.name === a.group; })[0]; if (!g) { g = { name: a.group, list: [] }; groups.push(g); } g.list.push(a); });
-    return '<div class="cc-card cc-accts"><h3>Money set aside <span class="cc-accts-by">kept by Mac</span></h3>' +
-      '<p class="cc-accts-note">What\'s in each account is what you\'ve told Mac you moved. Tell him each time you put money in or take it out.</p>' +
+    return '<div class="cc-card cc-accts"><h3>Money set aside <span class="cc-accts-by">' + (AREA_ROUTES ? "All areas · " : "") + 'kept by Mac</span></h3>' +
+      '<p class="cc-accts-note">' + (AREA_ROUTES ? "These accounts are shared by every area, so they don't change when you switch areas (Card costs lists only this area's cards). " : "") + 'What\'s in each account is what you\'ve told Mac you moved. Tell him each time you put money in or take it out.</p>' +
       groups.map(function (g) {
         var sx = A.stripe && /More Views Pro/.test(g.name) ? A.stripe : null;
         var stripeTile = sx ? '<div class="cc-acct cc-acct-stripe"><div class="cc-acct-h"><b>Stripe</b><span class="cc-pill idle">As of ' + short(sx.as_of) + "</span></div>" +
