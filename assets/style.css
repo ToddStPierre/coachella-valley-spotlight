@@ -2577,3 +2577,17 @@ h1 { font-weight: 700; line-height: 1.02; }
   .h-hero-side { padding: 44px 30px 40px 52px; }
 }
 @media (min-width: 921px) and (max-width: 1180px) { .h-star--a { left: -26px; top: 60px; width: 26px; height: 26px; } }
+
+/* Cross-area "day trip" band: the valley home links to Pass Area Spotlight (and the Pass home links back). */
+.x-area-grid { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+@media (min-width: 820px) { .x-area-grid { grid-template-columns: 5fr 6fr; gap: 48px; } }
+.x-area-photo { margin: 0; }
+.x-area-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
+.x-area-photo figcaption { font-size: 12px; color: var(--nx-muted, #6a5d52); margin-top: 8px; }
+.x-area-photo figcaption a { color: inherit; }
+.x-area-eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--nx-accent, #b23f1a); margin: 0 0 10px; font-weight: 600; }
+.x-area-copy > p { max-width: 52ch; }
+.x-area .x-area-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; padding: 0; list-style: none; }
+.x-area-links a { display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--nx-hair, rgba(34,28,24,.13)); background: #fff; color: var(--nx-ink, #221c18); text-decoration: none; font-weight: 600; font-size: 15px; }
+.x-area-links a:hover { border-color: var(--nx-accent, #b23f1a); color: var(--nx-accent, #b23f1a); }
+.x-area-cta { display: flex; flex-wrap: wrap; gap: 8px 24px; }
