@@ -135,7 +135,8 @@
       try { sessionStorage.removeItem("cvs_admin_retry"); } catch (e) {}
       var base = location.href.split("?")[0], info = {};
       dir.forEach(function (x) { if (!x.sample) info[slugOf(x)] = x; });
-      var all = d.businesses.map(function (b) { var x = info[b.slug] || {}; b.name = nameOf(b.slug); b.city = x.city || ""; b.premium = !!(x.premium || x.featured); b.postcard = !!x.postcard; b.claimed = !!x.claimed; b.pub = !!x.public; return b; });
+      // Only this area's businesses (2026-12-16): the tracker returns every business with numbers on any area's site.
+      var all = d.businesses.filter(function (b) { return !dir.length || info[b.slug]; }).map(function (b) { var x = info[b.slug] || {}; b.name = nameOf(b.slug); b.city = x.city || ""; b.premium = !!(x.premium || x.featured); b.postcard = !!x.postcard; b.claimed = !!x.claimed; b.pub = !!x.public; return b; });
       var cities = all.map(function (b) { return b.city; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; }).sort();
       var PERIODS = [["thisMonth", "This month"], ["lastMonth", "Last month"], ["last30", "Last 30 days"], ["allTime", "All time"]];
       var st = { period: "thisMonth", sort: "profile", q: "", city: "", filter: "active", shown: 25 };
