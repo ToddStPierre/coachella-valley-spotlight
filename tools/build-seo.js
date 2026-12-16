@@ -432,7 +432,7 @@ for (const file of ["index.html", "directory.html", "deals.html", "events.html",
 const golfCtx = { window: {} };
 if (fs.existsSync(path.join(root, "data", "golf.js"))) require("vm").runInNewContext(fs.readFileSync(path.join(root, "data", "golf.js"), "utf8"), golfCtx);
 const golfPaths = ((golfCtx.window.CVS || {}).golf || []).map(c => `golf/${c.slug}/`);
-const urls = ["", "directory", "deals", "events", "agents", "halloween", "welcome", "farmers-markets", "holidays", "bnp-paribas-open", "golf/", "advertise", "submit", "story", "contact", "about", "mailing-area-el-paseo", "mailing-area-la-quinta", "mailing-area-la-quinta-pga-west", "mailing-area-rancho-mirage", "mailing-area-indian-wells", "mailing-calendar", "coverage-map", "for-business", "pricing", "legal"].filter(u => u === "" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u + ".html")))
+const urls = ["", "directory", "deals", "events", "agents", "halloween", "welcome", "farmers-markets", "holidays", "bnp-paribas-open", "golf/", "advertise", "submit", "story", "contact", "about", "mailing-area-el-paseo", "mailing-area-rancho-mirage", "mailing-calendar", "coverage-map", "for-business", "pricing", "legal"].filter(u => u === "" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u + ".html")))
   .concat(cityPaths, weekendPaths, list.map(b => `business/${b.slug}/`), eventPaths, landing.filter(p => p.index).map(p => p.path), golfPaths);
 // Pages whose content changes day to day as events come and go. Only these get <lastmod>, so it stays a signal Google can trust.
 const FRESH = new Set(["", "events", "holidays"].concat(weekendPaths, cityPaths));
@@ -475,7 +475,7 @@ ${[L("this-weekend/", "This weekend", "everything happening Friday to Sunday, by
 ${[L("directory", "Business directory", `${biz.length} independent local businesses`)].concat(cityLinks, catLinks).filter(Boolean).join("\n")}
 
 ## For business owners
-${[L("advertise", "Advertise", "the shared Spotlight postcard and Premium listings"), L("pricing", "Postcard pricing", "ads from $300 per mailing"), L("coverage-map", "Postcard coverage map", "Rancho Mirage, Indian Wells, El Paseo in Palm Desert, La Quinta and PGA West routes"), L("for-business", "Find and claim your listing"), L("submit", "Add a free listing or submit an event")].filter(Boolean).join("\n")}
+${[L("advertise", "Advertise", "the shared Spotlight postcard and Premium listings"), L("pricing", "Postcard pricing", "ads from $300 per mailing"), L("coverage-map", "Postcard coverage map", "El Paseo in Palm Desert and Rancho Mirage routes"), L("for-business", "Find and claim your listing"), L("submit", "Add a free listing or submit an event")].filter(Boolean).join("\n")}
 
 ## About
 ${[L("about", "Who runs Spotlight"), L("contact", "Contact and corrections"), L("legal", "Privacy and terms")].filter(Boolean).join("\n")}
