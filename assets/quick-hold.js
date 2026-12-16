@@ -270,7 +270,7 @@
         (c.pass ? "Season Pass: " + c.mails.map(shortDate).join(", ") + " mailings" : shortDate(mail) + " card") + " · " + c.of.label + " (" + c.of.dims + ") · " + c.price + (c.two ? " for both routes (Two-route deal)" : "");
       var payBtn = $("#qh-pay"), canPay = !!c.link;
       payBtn.hidden = !canPay; payBtn.textContent = "Pay " + c.price + " and lock it in";
-      $("#qh-hold").textContent = c.pass ? "Hold my Season Pass free, invoice me" : c.two ? "Hold both routes free, invoice me" : "Hold my spot free, invoice me";
+      $("#qh-hold").textContent = c.pass ? "Hold my Season Pass, invoice me" : c.two ? "Hold both routes, invoice me" : "Hold my spot, invoice me";
     }
     var f = steps[n - 1].querySelector("input:not([type=hidden]), button.qh-route.on, button");
     if (!first) box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -349,8 +349,8 @@
     steps.forEach(function (s) { s.hidden = true; }); box.querySelector(".qh-progress").hidden = true;
     done.innerHTML = '<p class="qh-check" aria-hidden="true">✓</p><h3>' + (p.extra ? (p.pass ? "Your Season Pass on both cards is held." : "Your ad on both routes is held.") :"Spot " + esc(spotTxt(p)) + " on " + esc(r.name) + (p.pass ? " is yours for all 3 mailings." : " is yours.")) + "</h3>" +
       (p.extra ? "<p>" + esc(where) + ".</p>" : "") +
-      "<p>We’re holding it" + (p.pass ? " on the " + esc(when) + ". Your category is locked on all three" : m ? " until " + shortDate(m.deadline) + ", the artwork date" : "") + ". No payment yet.</p>" +
-      '<ol><li><b>Today:</b> we email ' + esc(p.email) + " to confirm.</li><li><b>Within a day:</b> send us your logo and offer. We design the ad.</li><li><b>You approve it</b>, pay the invoice" + (p.pass || p.extra ? " (" + esc(p.price) + ")" : "") + ", and it mails " + (p.pass ? "on each date" : m ? shortDate(m.mail) : "") + ".</li></ol>" +
+      "<p>We’re holding it" + (p.pass ? " on the " + esc(when) + ", with your category on all three" : "") + (m ? " until " + shortDate(m.deadline) + ", the artwork date" : "") + ". Everything is paid up front: pay by then to keep it. Unpaid holds are released on the artwork date.</p>" +
+      '<ol><li><b>Today:</b> we email ' + esc(p.email) + " to confirm.</li><li><b>Within a day:</b> send us your logo and offer. We design the ad.</li><li><b>Pay the invoice" + (p.pass || p.extra ? " (" + esc(p.price) + (p.pass ? ", all 3 mailings" : "") + ")" : "") + (m ? " by " + shortDate(m.deadline) : "") + "</b>, approve your ad, and it mails " + (p.pass ? "on each date" : m ? shortDate(m.mail) : "") + ". If a card doesn’t mail, move to the next one or get your money back.</li></ol>" +
       (pay ? '<p><a class="btn" href="' + pay + '">Pay ' + esc(p.price) + " now instead</a></p>" : "");
     done.hidden = false; done.setAttribute("tabindex", "-1"); done.focus();
     p.mails.forEach(function (ml) { loadCard(p.route, ml); if (p.extra) loadCard(p.extra.route, ml); });

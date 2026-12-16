@@ -124,7 +124,7 @@
 <label>Email<input name="email" type="email" required autocomplete="email"></label>
 <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
 <label class="full">Notes or special requests (optional)<textarea name="notes" rows="3"></textarea></label>
-<div class="full cta-row" style="margin-top:0"><button class="btn btn-ghost" type="submit">Hold it, invoice me later</button><button class="btn" type="submit" data-pay hidden style="order:-1">Pay now and lock it in</button><button class="btn btn-ghost" type="button" id="picker-cancel">Cancel</button></div>
+<div class="full cta-row" style="margin-top:0"><button class="btn btn-ghost" type="submit">Hold it, invoice me</button><button class="btn" type="submit" data-pay hidden style="order:-1">Pay now and lock it in</button><button class="btn btn-ghost" type="button" id="picker-cancel">Cancel</button></div>
 <p class="form-status" id="picker-msg" role="status"></p>
 </form>
 </div>
@@ -171,7 +171,7 @@
 <script src="data/events.js"></script><script src="data/feed-events.js"></script><script src="data/deals.js"></script><script src="data/news.js"></script><script src="data/headlines.js"></script><script src="data/directory.js"></script><script src="data/site.js"></script><script src="assets/app.js?v=20261209area"></script>
 <script src="data/mailings.js?v=20261205p"></script><script src="data/formats.js?v=20261205m"></script><script src="data/hidden-routes.js?v=20261216a"></script>
 <script src="assets/picker.js?v=20261127u"></script>
-<script src="assets/quick-hold.js?v=20261121tr"></script>
+<script src="assets/quick-hold.js?v=20261216pf"></script>
 <script>
 /* One view at a time: quick hold (default), the full spot picker (#picker, or ?size=2/4/8, or ?paid=1), or the note form (#not-sure). */
 (function () {
@@ -186,7 +186,7 @@
     var v = pickView();
     views.forEach(function (el) { el.hidden = el.getAttribute("data-view") !== v; });
     var intro = document.getElementById("rv-intro");
-    if (intro) intro.textContent = { quick: "Three quick steps and you\u2019re on the card. No payment needed to hold. We design your ad for you.", picker: "Pick your size, tap an open spot, then pay online to lock it in, or hold it and we\u2019ll invoice you. No payment needed to hold.", note: "Have a question, or want a route we don\u2019t mail yet? Tell us and we\u2019ll call you." }[v];
+    if (intro) intro.textContent = { quick: "Three quick steps and you\u2019re on the card. Pay now, or hold it and pay the invoice by the artwork date. We design your ad for you.", picker: "Pick your size, tap an open spot, then pay online to lock it in, or hold it and we\u2019ll invoice you, due by the artwork date.", note: "Have a question, or want a route we don\u2019t mail yet? Tell us and we\u2019ll call you." }[v];
     if (!first) { var top = document.querySelector(".reserve-page .final"); if (top) top.scrollIntoView({ block: "start" }); }
   }
   window.addEventListener("hashchange", function () { show(false); });
