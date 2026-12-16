@@ -40,6 +40,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..900,100;1,9..144,400..900,100&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=52283c3b">
+<style>
+/* 9 x 12 card look (Todd's mockups, 2026-12-16): cream card, mountain banner, blue spots. */
+.picker-sides { display: grid; grid-template-columns: 1fr; gap: 22px; }
+@media (min-width: 900px) { .picker-sides { grid-template-columns: 1fr 1fr; } }
+.picker-sides .picker-side { margin-top: 18px; }
+.picker-grid.picker-9x12 { background: #f6eee3; border: 1px solid #e4d6c3; border-radius: 6px; padding: 0 8px 8px; gap: 8px; aspect-ratio: 3 / 4; grid-template-rows: auto repeat(4, minmax(0, 1fr)); grid-auto-rows: unset; box-shadow: 0 1px 2px rgba(34,28,24,.06), 0 10px 28px -14px rgba(34,28,24,.28); overflow: hidden; }
+.picker-grid.picker-9x12 .spot9-head { margin: 0 -8px; padding: 0; border-radius: 0; aspect-ratio: 1200 / 170; background: url(assets/img/card9-head-front.jpg) center / cover no-repeat; font-size: 0; color: transparent; }
+.picker-grid.picker-9x12 .spot9-head > * { display: none; }
+#picker-back.picker-9x12 .spot9-head { background-image: url(assets/img/card9-head-back.jpg); }
+.picker-grid.picker-9x12 .spot.spot9 { border-radius: 3px; overflow: hidden; }
+.picker-grid.picker-9x12 .spot.spot9.open { background: #e8eefc; border: 3px solid #7291e3; }
+.picker-grid.picker-9x12 .spot.spot9.open:hover, .picker-grid.picker-9x12 .spot.spot9.open:focus-visible { background: #d9e3fb; }
+.picker-grid.picker-9x12 .spot.spot9.open .spot-state { color: #3d5fc4; }
+.picker-grid.picker-9x12 .spot.spot9.picked { background: #dff0e6; border-color: var(--palm); }
+@media (max-width: 640px) { .picker-grid.picker-9x12 { padding: 0 5px 5px; gap: 5px; } .picker-grid.picker-9x12 .spot9-head { margin: 0 -5px; } .picker-grid.picker-9x12 .spot.spot9 { padding: 5px; } .picker-grid.picker-9x12 .spot.spot9 .spot-cat { font-size: 13px; } }
+</style>
 </head>
 <body>
 <header class="site-header"><a class="skip-link" href="#main">Skip to main content</a><div class="stripe"></div><nav class="nav wrap" aria-label="Main">
@@ -55,46 +71,8 @@
 <div class="final">
 <span class="eyebrow" style="color:var(--gold)">Hold your spot</span>
 <h2>Be the One Business Your Neighbors See for <span class="grad">Your Category.</span></h2>
-<p style="max-width:640px" id="rv-intro">Three quick steps and you&rsquo;re on the card. Pay now, or hold it and pay the invoice by the artwork date. We design your ad for you.</p>
-<div class="rv-view" data-view="quick">
-<div class="qh qh-loading" id="qh">
-<div class="qh-progress"><span class="qh-when-wrap"><b id="qh-title">Get on the next card</b> &middot; <span id="qh-when"></span></span><span class="qh-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="qh-count" class="qh-count">Step 1 of 3</span></div>
-<p class="qh-load" id="qh-load">Checking open spots&hellip;</p>
-<form class="qh-step" data-step="1" id="qh-step1" autocomplete="off">
-<h3>What&rsquo;s your business?</h3>
-<div class="qh-field"><label class="sr-only" for="qh-biz">Business name</label><input id="qh-biz" name="business" placeholder="Start typing your business name" autocomplete="organization" required>
-<ul class="qh-sugg" id="qh-sugg" hidden></ul></div>
-<div class="qh-cat" id="qh-cat-wrap"><p class="qh-cat-picked-line">Category: <b id="qh-cat-picked"></b> <button type="button" class="qh-link" id="qh-cat-change">change</button></p>
-<label class="qh-cat-label">Your category<select id="qh-cat"><option value="">Pick your category&hellip;</option></select></label></div>
-<div class="qh-avail" id="qh-avail" aria-live="polite"></div>
-<p class="qh-fine">One business per category on each card, so no competitor shares it with you.</p>
-<button type="submit" class="btn qh-next" id="qh-next1" disabled>Next &rarr;</button>
-</form>
-<div class="qh-step" data-step="2" hidden>
-<h3>Which homes should get your ad?</h3>
-<div class="qh-routes" id="qh-routes"></div>
-<p class="qh-fine"><a href="coverage-map" id="reserve-change">See every route on the coverage map</a></p>
-<div class="qh-nav"><button type="button" class="qh-link" data-back>&larr; Back</button><button type="button" class="btn qh-next" id="qh-next2" disabled>Next &rarr;</button></div>
-</div>
-<form class="qh-step" data-step="3" id="qh-form" hidden>
-<h3>Where should we send your confirmation?</h3>
-<p class="qh-summary" id="qh-summary"></p>
-<div class="qh-fields">
-<label>Your name<input name="name" required autocomplete="name"></label>
-<label>Email<input name="email" type="email" required autocomplete="email"></label>
-<label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
-</div>
-<div class="qh-buttons"><button type="submit" class="btn" id="qh-pay">Pay $300 and lock it in</button><button type="submit" class="btn btn-ghost" id="qh-hold">Hold my spot, invoice me</button></div>
-<p class="qh-fine">Design, printing, postage and QR tracking included. Everything is paid up front: the invoice is due by the artwork date.</p>
-<p class="form-status" id="qh-msg" role="status"></p>
-<div class="qh-nav"><button type="button" class="qh-link" data-back>&larr; Back</button></div>
-</form>
-<div class="qh-done" id="qh-done" hidden role="status"></div>
-<div class="qh-more"><a href="#picker">Want a bigger ad or a specific spot? <b>Choose it on the card &rarr;</b></a><a href="#not-sure">Questions first, or a different area? <b>Send us a note &rarr;</b></a></div>
-</div>
-</div>
-<div class="rv-view" data-view="picker" hidden>
-<p class="rv-back"><a href="#quick">&larr; Back to the quick 3-step hold</a></p>
+<p style="max-width:640px" id="rv-intro">Pick your size, tap an open spot, then pay online to lock it in, or hold it and pay the invoice by the artwork date. We design your ad for you.</p>
+<div class="rv-view" data-view="picker">
 <div class="picker" id="picker">
 <div class="picker-head">Choose your exact spot or a bigger ad</div>
 <div class="picker-tabs" role="tablist">
@@ -112,8 +90,10 @@
 <button type="button" data-size="8" aria-pressed="false"><b>Full side</b><span>All 8 spots &middot; $2,000</span></button>
 </div>
 <p class="picker-dims">Pick a size, then tap an open spot. Bigger ads fill the open spots next to it.</p>
+<div class="picker-sides">
 <div class="picker-side"><span class="picker-side-label">Front of card</span><div class="picker-grid" id="picker-front"></div></div>
 <div class="picker-side"><span class="picker-side-label">Back of card</span><div class="picker-grid" id="picker-back"></div></div>
+</div>
 <div class="picker-form" id="picker-form-shell" hidden>
 <h3 id="picker-form-title">Hold a spot</h3>
 <p class="picker-form-sub">Pay now to lock it in right away, or hold it and we&rsquo;ll email you an invoice.</p>
@@ -132,7 +112,6 @@
 </div>
 </div>
 <div class="rv-view rv-note" data-view="note" hidden>
-<p class="rv-back"><a href="#quick">&larr; Back to the quick 3-step hold</a></p>
 <h3 id="not-sure" style="color:#fff;margin-top:24px">Not sure yet, or want a different area?</h3>
 <p style="max-width:640px">Send a note and we will call you to talk it through. Or call <a href="tel:+17604225475" style="color:var(--gold)">(760) 422-5475</a>.</p>
 <form class="form" action="https://formspree.io/f/myezyype" method="POST" data-ajax data-thanks="Got it. We will call you within 1 business day to confirm your spot.">
@@ -171,16 +150,13 @@
 <script src="data/events.js"></script><script src="data/feed-events.js"></script><script src="data/deals.js"></script><script src="data/news.js"></script><script src="data/headlines.js"></script><script src="data/directory.js"></script><script src="data/site.js"></script><script src="assets/app.js?v=20261209area"></script>
 <script src="data/mailings.js?v=20261205p"></script><script src="data/formats.js?v=20261205m"></script><script src="data/hidden-routes.js?v=20261216a"></script>
 <script src="assets/picker.js?v=20261127u"></script>
-<script src="assets/quick-hold.js?v=20261216nm"></script>
 <script>
-/* One view at a time: quick hold (default), the full spot picker (#picker, or ?size=2/4/8, or ?paid=1), or the note form (#not-sure). */
+/* One view at a time: the spot picker (default; the quick 3-step hold was removed 2026-12-16), or the note form (#not-sure). */
 (function () {
   var views = document.querySelectorAll(".rv-view");
   function pickView() {
     var h = location.hash.slice(1);
-    if (h === "picker" || h === "not-sure" || h === "quick") return h === "not-sure" ? "note" : h;
-    if (/[?&]paid=1\b/.test(location.search) || /[?&]size=[248]\b/.test(location.search)) return "picker";
-    return "quick";
+    return h === "not-sure" ? "note" : "picker";
   }
   function show(first) {
     var v = pickView();
