@@ -66,7 +66,7 @@
   }
 
   // ---- Businesses by town: live counts ----
-  var dir = (R.directory || D.directory || []).filter(function (b) { return !b.sample; });
+  var dir = (R.directory || D.directory || []).filter(function (b) { return !b.sample && !b.public; }); // same rule as data-count="businesses": no parks, trails or libraries
   var counts = {}; dir.forEach(function (b) { counts[b.city] = (counts[b.city] || 0) + 1; });
   [].forEach.call(document.querySelectorAll("[data-nx-town]"), function (el) {
     var n = counts[el.getAttribute("data-nx-town")] || 0;
