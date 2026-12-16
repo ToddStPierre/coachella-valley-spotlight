@@ -472,6 +472,9 @@
   var browse = document.querySelector("[data-browse]");
   if (browse) {
     var key = browse.getAttribute("data-browse"), all = SETS[key];
+    // The page's own placeholder (what's inside data-browse) shows when the list has nothing at all, and the filters hide.
+    var emptyHtml = browse.innerHTML;
+    if (!all.length) { var fl = document.querySelector(".filters"); if (fl) fl.style.display = "none"; }
     var q = document.getElementById("f-q"), city = document.getElementById("f-city"), cat = document.getElementById("f-cat"), when = document.getElementById("f-when");
     function fill(sel, field) {
       if (!sel) return;
@@ -494,7 +497,7 @@
       var items = all.filter(function (x) {
         return (!term || text(x).indexOf(term) > -1) && (!city || !city.value || x.city === city.value) && (!cat || !cat.value || x.category === cat.value || (cat.value === "Happy hours" && x.happyHour)) && inWindow(x, w) && (!finder || finder.test(x));
       });
-      if (!items.length) { browse.innerHTML = '<div class="empty">No matches. Try a different city or search word.</div>'; return; }
+      if (!items.length) { browse.innerHTML = all.length ? '<div class="empty">No matches. Try a different city or search word.</div>' : emptyHtml; return; }
       if (key === "events") {
         var html = "", last = "";
         items.forEach(function (e, i) {
