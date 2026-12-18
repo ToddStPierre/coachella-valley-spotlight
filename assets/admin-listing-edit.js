@@ -8,6 +8,9 @@
   var CITIES = ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
   function all() { return (window.CVS && window.CVS.directory) || []; }
   function uniq(key, filter) { var s = {}; all().forEach(function (b) { if (b[key] && (!filter || filter(b))) s[b[key]] = 1; }); return Object.keys(s).sort(); }
+  // Types offered before any business uses them (also in admin-submissions.js).
+  var EXTRA = ["Computer services"];
+  function services() { var s = uniq("service"); return s.concat(EXTRA.filter(function (x) { return s.indexOf(x) < 0; })).sort(); }
   function field(label, name, val, o) {
     o = o || {};
     var input = o.area ? '<textarea name="' + name + '" rows="' + (o.rows || 3) + '" maxlength="' + (o.max || 900) + '">' + esc(val) + "</textarea>"
@@ -33,7 +36,7 @@
       '<fieldset class="hq-fs"><legend>Basics</legend>' +
         field("Business name", "name", b.name || "", { max: 100 }) +
         '<div class="hq-row">' + field("Category", "category", b.category || "", { options: cats }) + field("Service", "service", b.service || "", { list: "le-services", hint: "What shows on the card, e.g. Plumbers." }) + "</div>" +
-        '<datalist id="le-services">' + uniq("service").map(function (s) { return '<option value="' + esc(s) + '">'; }).join("") + "</datalist>" +
+        '<datalist id="le-services">' + services().map(function (s) { return '<option value="' + esc(s) + '">'; }).join("") + "</datalist>" +
         '<div class="hq-row">' + field("City", "city", b.city || "", { options: CITIES.indexOf(b.city) > -1 || !b.city ? CITIES : CITIES.concat(b.city) }) + field("Phone", "phone", b.phone || "", { type: "tel", ph: "(760) 555-0123" }) + "</div>" +
         field("Website", "url", b.url || "", { ph: "https://" }) +
         field("Address", "address", b.address || "", { max: 160 }) +

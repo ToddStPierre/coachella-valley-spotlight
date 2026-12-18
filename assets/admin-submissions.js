@@ -31,7 +31,9 @@
   var EVENT_CATS = ["Community", "Music", "Theater", "Arts", "Family", "Nightlife", "Sports", "Outdoors"];
   var all = [], openPub = 0, pubKind = {};
   function dir() { return ((window.CVS && window.CVS.directory) || []).filter(function (b) { return !b.sample; }); }
-  function cats() { var c = {}; dir().forEach(function (b) { (c[b.category] = c[b.category] || {})[b.service] = 1; }); return c; }
+  // Types offered before any business uses them (also in admin-listing-edit.js).
+  var EXTRA = [["Professional services", "Computer services"]];
+  function cats() { var c = {}; EXTRA.forEach(function (x) { (c[x[0]] = c[x[0]] || {})[x[1]] = 1; }); dir().forEach(function (b) { (c[b.category] = c[b.category] || {})[b.service] = 1; }); return c; }
   function norm(t) { return String(t || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim(); }
   function guessService(t) {
     var n = norm(t), c = cats(), best = null;

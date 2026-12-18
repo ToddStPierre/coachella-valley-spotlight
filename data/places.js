@@ -266,6 +266,7 @@ window.CVS.places = {
     "Music lessons": "Music teachers and studios for voice, piano, guitar, violin and more, for kids and adults.",
     "Photographers": "Local photographers for weddings, families, portraits and events.",
     "Bars and nightclubs": "Local bars and lounges for drinks, games and a night out.",
-    "Accounting and tax": "Local accountants, tax preparers and bookkeepers for individuals and small businesses. Book early in tax season."
+    "Accounting and tax": "Local accountants, tax preparers and bookkeepers for individuals and small businesses. Book early in tax season.",
+    "Computer services": "Local computer help for homes and small businesses, from repairs and virus removal to setup, Wi-Fi and data backup."
   }
 };
