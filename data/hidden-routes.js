@@ -2,9 +2,11 @@
    Shown (Todd, 2026-12-16): El Paseo and Rancho Mirage only. Indian Wells, La Quinta and La Quinta - PGA West came off
    2026-12-16 (route trim, approved 2026-12-06). January is one card: El Paseo. Rancho Mirage starts Feb 18 (CVS_HIDDEN_CARDS).
    Sun City Palm Desert shows only its Dec 17, 2026 card, and comes off by itself after that card's artwork deadline.
-   The hidden routes stay in data/mailings.js, data/routes.js and the booking Worker, so the admin pages (stats.html) still see them.
+   Todd, 2026-12-20: HQ matches the public calendar. The hidden cards were taken out of data/mailings.js, so HQ and the
+   booking Worker no longer list them. The routes stay in data/routes.js and the booking Worker's route list.
    Load this right after data/mailings.js on public pages only. Never load it on stats.html.
-   To bring a city back: delete its id from the list. To bring Sun City back: empty CVS_LAST_CARD. */
+   To bring a city back: delete its id from the list below AND add its cards in HQ (Mailings & money), which writes
+   data/mailings.js. To bring Sun City back: empty CVS_LAST_CARD and add its cards the same way. */
 window.CVS_HIDDEN_ROUTES = [
   "palm-springs", "cathedral-city", "indio",
   "coachella", "desert-hot-springs",
