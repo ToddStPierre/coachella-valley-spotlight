@@ -21,7 +21,7 @@
   var SIZES = { 1: { name: "1-spot", label: "1 spot", dims: "2.7\u2033 x 2.6\u2033", price: 300 }, 2: { name: "2-spot", label: "2 spots", dims: "5.4\u2033 x 2.6\u2033", price: 550 }, 4: { name: "4-spot", label: "4 spots", dims: "5.4\u2033 x 5.2\u2033", price: 1000 }, 8: { name: "full-side", label: "Full side", dims: "all 8 spots on one side", price: 2000 } };
   // Stripe Payment Links, one per ad size. Leave a size "" to hide its Pay button (hold-only).
   // Each link's "after payment" setting redirects to advertise?paid=1#reserve, which forwards to reserve?paid=1 (or point it at /reserve?paid=1 directly)
-  var PAY_LINKS = { 1: "https://pay.coachellavalleyspotlight.com/b/aFaaEX6E01cW1Mkg6S9MY0B", 2: "https://pay.coachellavalleyspotlight.com/b/4gM00jaUg3l462AdYK9MY0C", 4: "https://pay.coachellavalleyspotlight.com/b/bJebJ15zW3l4bmU8Eq9MY0D", 8: "https://pay.coachellavalleyspotlight.com/b/eVq4gz0fCdZIbmUcUG9MY0E" };
+  var PAY_LINKS = { 1: "https://pay.moreviews.pro/b/aFaaEX6E01cW1Mkg6S9MY0B", 2: "https://pay.moreviews.pro/b/4gM00jaUg3l462AdYK9MY0C", 4: "https://pay.moreviews.pro/b/bJebJ15zW3l4bmU8Eq9MY0D", 8: "https://pay.moreviews.pro/b/eVq4gz0fCdZIbmUcUG9MY0E" };
   var payBtn = root.querySelector("[data-pay]");
   // 9 x 12 cards (Dec 17, 2026 on; layout 2026-11-21): 20 spots, Full $350 and Half $175, from data/formats.js.
   // "Bigger ad" lets a buyer tap several spots on one side that make a rectangle (A1+A2, A7+A8, A1+A3...); price = sum.

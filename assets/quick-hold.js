@@ -11,10 +11,10 @@
   var box = document.getElementById("qh"); if (!box) return;
   var API = "https://local-spotlight-reservations.toddstpierre.workers.dev";
   var NOTIFY = "https://formspree.io/f/myezyype";
-  var PAY_1 = "https://pay.coachellavalleyspotlight.com/b/aFaaEX6E01cW1Mkg6S9MY0B";
+  var PAY_1 = "https://pay.moreviews.pro/b/aFaaEX6E01cW1Mkg6S9MY0B";
   // Season Pass Payment Links. Leave one "" to make that option hold-and-invoice only.
-  var PAY_PASS = "https://pay.coachellavalleyspotlight.com/b/5kQdR98M8cVE4Yw8Eq9MY0I";   // 1 spot, 1 card, 3 mailings: $825
-  var PAY_PASS2 = "https://pay.coachellavalleyspotlight.com/b/8x29ATbYk4p80IgaMy9MY0J";  // 1 spot, 2 cards, 3 mailings: $1,650
+  var PAY_PASS = "https://pay.moreviews.pro/b/5kQdR98M8cVE4Yw8Eq9MY0I";   // 1 spot, 1 card, 3 mailings: $825
+  var PAY_PASS2 = "";  // 1 spot, 2 cards, 3 mailings: $1,650
   var PRICE = "$300", PASS_PRICE = "$825", PASS2_PRICE = "$1,650", PASS_N = 3, SIZE = "1 spot", DIMS = "2.7″ x 2.6″";
   var MAIL = window.CVS_MAILINGS || [];
   // 9 x 12 cards (Dec 17, 2026 on; layout 2026-11-21, data/formats.js): Full $350 and Half $175, each quick hold is one spot. Full is preselected.
