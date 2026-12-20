@@ -48,6 +48,7 @@
   .row .meta { font-size: 12.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #eee5d8; color: var(--ink-2); white-space: nowrap; flex: none; }
   .pill.sold { background: var(--palm); color: #fff; }
+  .pill.founder { background: #f7e3b0; color: #6b4a00; }
   .pill.held { background: #8a5a84; color: #fff; }
   .pill.hot { background: var(--gold); color: var(--ink); }
   .pill.bad { background: #f3d4cc; color: var(--sun-deep); }
@@ -188,12 +189,12 @@ var OUTCOMES = {
   Visit: ['Talked - interested', 'Talked - not interested', 'Left a card'],
   Note: ['']
 };
-var LABELS = { 'Email Status': 'Status', 'Phone Status': 'Last call result', 'Reply / Notes': 'Notes', 'Listing': 'Directory listing (web address)' };
+var LABELS = { 'Email Status': 'Status', 'Phone Status': 'Last call result', 'Reply / Notes': 'Notes', 'Listing': 'Directory listing (web address)', 'Founder': 'Founder (which first card they were on)' };
 var FIELDS = [
   ['Business', 'text', 'full'], ['Category', 'text'], ['Card / Route', 'card'],
   ['Contact Name', 'text'], ['Phone', 'tel'], ['Email', 'email'], ['Website', 'text'],
   ['Email Status', 'status'], ['Phone Status', 'text'], ['Do Not Contact', 'dnc'],
-  ['Next Step', 'text', 'full'], ['Follow-up Date', 'date'], ['Reply / Notes', 'area', 'full'], ['Listing', 'listing', 'full']
+  ['Next Step', 'text', 'full'], ['Follow-up Date', 'date'], ['Reply / Notes', 'area', 'full'], ['Listing', 'listing', 'full'], ['Founder', 'founder', 'full']
 ];
 
 function g(r, k) { var i = H.indexOf(k); return i < 0 ? '' : (r.v[i] || ''); }
@@ -215,6 +216,7 @@ function niceDate(s) { var d = normDate(s); if (!d) return ''; var x = new Date(
 function dnc(r) { return !!g(r, 'Do Not Contact') || /do not contact|opted out/i.test(g(r, 'Email Status')); }
 function status(r) { return g(r, 'Email Status'); }
 function isSold(r) { return typeOf(status(r)) === 'won'; }
+function isFounder(r) { return !!g(r, 'Founder'); } // on one of our first cards (filled in from the spot board)
 function isHeld(r) { return /held/i.test(status(r) || ''); }
 function isHot(r) { return typeOf(status(r)) === 'hot'; }
 function isLost(r) { return typeOf(status(r)) === 'lost'; }
@@ -227,6 +229,7 @@ var CHIPS = [
   ['hot', 'Hot', isHot],
   ['held', 'Spot Held', isHeld],
   ['sold', 'Sold', isSold],
+  ['founder', 'Founders', isFounder],
   ['call', 'Call list', callList],
   ['never', 'Never contacted', never],
   ['nores', 'Waiting on reply', function (r) { return typeOf(status(r)) === 'open'; }]
@@ -253,7 +256,7 @@ function visible() {
   var fn = CHIPS.filter(function (c) { return c[0] === FILTER; })[0][2];
   var out = ROWS.filter(function (r) {
     // A typed search always finds do-not-contact leads too (they still show their red pill), so nobody tries to re-add one.
-    if (!showD && !q && dnc(r) && FILTER !== 'sold') return false;
+    if (!showD && !q && dnc(r) && FILTER !== 'sold' && FILTER !== 'founder') return false;
     if (card && !(g(r, 'Card / Route').indexOf(card) > -1 || /both/i.test(g(r, 'Card / Route')))) return false;
     if (cat && catOf(r) !== cat) return false;
     if (repF && (g(r, 'Sales Rep') || 'No rep') !== repF) return false;
@@ -270,6 +273,7 @@ function visible() {
   return out;
 }
 
+function founderPill(r) { return isFounder(r) ? '<span class="pill founder" title="' + esc(g(r, 'Founder')) + '">Founder</span>' : ''; }
 function pill(r) {
   if (followDue(r)) return '<span class="pill due">Follow up ' + esc(niceDate(g(r, 'Follow-up Date'))) + '</span>';
   var s = status(r); if (!s) return never(r) ? '<span class="pill">New</span>' : '';
@@ -280,7 +284,7 @@ function pill(r) {
 function renderChips() {
   var base = ROWS.filter(function (r) { return $('showDnc').checked || !dnc(r); });
   $('chips').innerHTML = CHIPS.map(function (c) {
-    var n = (c[0] === 'sold' ? ROWS : base).filter(c[2]).length;
+    var n = (c[0] === 'sold' || c[0] === 'founder' ? ROWS : base).filter(c[2]).length;
     return '<button class="chip" type="button" data-f="' + c[0] + '" aria-pressed="' + (FILTER === c[0]) + '">' + c[1] + '<b>' + n + '</b></button>';
   }).join('');
 }
@@ -298,7 +302,7 @@ function renderList() {
     var meta = [g(r, 'Category'), g(r, 'Card / Route'), last ? 'Last: ' + niceDate(last) : ''].filter(Boolean).join(' · ');
     var next = g(r, 'Next Step');
     return head + '<div class="row' + (SEL && SEL.row === r.row ? ' sel' : '') + '" data-row="' + r.row + '">' +
-      '<div class="l1"><span class="name">' + esc(g(r, 'Business')) + '</span>' + pill(r) + '</div>' +
+      '<div class="l1"><span class="name">' + esc(g(r, 'Business')) + '</span>' + founderPill(r) + pill(r) + '</div>' +
       (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
       (next ? '<div class="meta">→ ' + esc(next) + '</div>' : '') + '</div>';
   }).join('') + (rows.length > LIMIT ? '<div class="more"><button class="btn" id="moreBtn" type="button">Show more (' + (rows.length - LIMIT) + ' left)</button></div>' : '');
@@ -314,6 +318,7 @@ function field(f, r) {
   }
   else if (t === 'dnc') input = '<select id="' + id + '">' + ['', 'Yes', 'Email bad'].concat(['', 'Yes', 'Email bad'].indexOf(v) < 0 ? [v] : []).map(function (s) { return '<option' + (s === v ? ' selected' : '') + ' value="' + esc(s) + '">' + (s || 'No') + '</option>'; }).join('') + '</select>';
   else if (t === 'card') input = '<select id="' + id + '">' + ['', 'El Paseo', 'Sun City', 'Both'].concat(['', 'El Paseo', 'Sun City', 'Both'].indexOf(v) < 0 ? [v] : []).map(function (s) { return '<option' + (s === v ? ' selected' : '') + ' value="' + esc(s) + '">' + (s || '—') + '</option>'; }).join('') + '</select>';
+  else if (t === 'founder') input = '<input type="text" id="' + id + '" value="' + esc(v) + '" placeholder="Not a Founder"' + (isAdmin() ? '' : ' disabled title="Todd marks Founders."') + '>';
   else if (t === 'date') input = '<input type="date" id="' + id + '" value="' + esc(normDate(v)) + '">';
   else if (t === 'listing') input = '<input type="text" id="' + id + '" value="' + esc(v) + '" placeholder="e.g. reliable-roofing"' + (isAdmin() ? '' : ' disabled title="Todd links listings."') + '>';
   else input = '<input type="' + t + '" id="' + id + '" value="' + esc(v) + '">';
@@ -360,7 +365,7 @@ function renderDetail(r) {
   $('detail').innerHTML =
     '<button class="btn back" type="button" id="backBtn">← Back</button>' +
     '<div class="dhead"><div><h2>' + esc(g(r, 'Business')) + '</h2><div class="meta" style="color:var(--ink-2)">' +
-      esc([g(r, 'Category'), g(r, 'Contact Name'), g(r, 'Card / Route'), g(r, 'Sales Rep') ? 'Rep: ' + g(r, 'Sales Rep') : ''].filter(Boolean).join(' · ')) + '</div></div>' + pill(r) + '</div>' +
+      esc([g(r, 'Category'), g(r, 'Contact Name'), g(r, 'Card / Route'), g(r, 'Sales Rep') ? 'Rep: ' + g(r, 'Sales Rep') : ''].filter(Boolean).join(' · ')) + '</div></div>' + founderPill(r) + pill(r) + '</div>' +
     (dncNote ? '<div style="margin-top:8px">' + dncNote + '</div>' : '') +
     '<div class="actions">' +
       (tel ? '<a class="btn primary" href="tel:' + esc(tel) + '">Call ' + esc(phone) + '</a><a class="btn" href="sms:' + esc(tel) + '">Text</a>' : '') +
@@ -408,7 +413,7 @@ function newContact() {
   document.body.classList.add('open');
   $('detail').innerHTML = '<button class="btn back" type="button" id="backBtn">← Back</button><h2 style="margin:0 0 10px">New business</h2><div class="grid">' +
     '<label class="full">Sales Rep (locked once added)<select id="f_rep">' + REPS.map(function (s) { return '<option' + (s === 'Company' || REPS.length === 1 ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
-    FIELDS.filter(function (f) { return H.indexOf(f[0]) > -1 && f[0] !== 'Listing'; }).map(function (f) { return field(f, null); }).join('') +
+    FIELDS.filter(function (f) { return H.indexOf(f[0]) > -1 && f[0] !== 'Listing' && f[0] !== 'Founder'; }).map(function (f) { return field(f, null); }).join('') +
     '</div><div class="savebar"><button class="btn primary" type="button" id="addBtn">Add business</button></div>';
 }
 
