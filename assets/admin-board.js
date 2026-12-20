@@ -39,9 +39,18 @@
   function isSold(r) { return r && r.status === "Sold"; }
   function isPend(r) { return r && r.status && r.status !== "open" && r.status !== "Sold"; }
 
+  // Keeps each lead's purchase history current (2026-12-20): every area's board goes to the tracker, which records what's Sold.
+  function syncPurchases(cards) {
+    if (!cards || !cards.length) return;
+    HQ.post(HQ.TRACKER, "/leads", { fn: "syncCards", args: [cards] }).then(function (d) {
+      var u = (d.result && d.result.unmatched) || [];
+      if (u.length) HQ.toast("Sold, but no lead matches: " + u.join("; ") + ". Add the business on the Leads page with the same name.");
+    }).catch(function (err) { HQ.toast("The purchase history didn't update: " + err.message); });
+  }
   function load() {
     return fetch(HQ.SPOTS + "/api/admin/board?key=" + encodeURIComponent(HQ.key)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       st.routes = d.routes; st.cats = d.categories || []; st.live = true;
+      syncPurchases(d.cards);
       // Older Worker (no "cards"): one card per route, dated from the calendar.
       st.cards = d.cards || Object.keys(d.routes).map(function (rt) { var m = mailingOf(rt); return { route: rt, mail: m.mail, deadline: m.deadline, spots: d.routes[rt] }; });
     }).catch(function () {
