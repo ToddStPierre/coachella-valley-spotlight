@@ -19,5 +19,6 @@ window.CVS_QR_CODES = [
   {"c":"k9ft5","b":"caring-hearts-premier-home-care","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-05"},
   {"c":"sy42b","b":"slider-pros","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-05"},
   {"c":"jgckd","b":"bath-planet-inland-empire","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"},
-  {"c":"da7bs","b":"old-town-artisan-studios","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"}
+  {"c":"da7bs","b":"old-town-artisan-studios","m":"sun-city-palm-desert:2026-12-17","made":"2026-12-07"},
+  {"c":"tz8up","b":"next-level-air-conditioning","m":"el-paseo:2027-01-21","made":"2026-12-21"}
 ];

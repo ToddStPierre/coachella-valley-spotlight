@@ -66,7 +66,7 @@
       ? ['<li class="ol-step"><b>', 'Get on the postcard waitlist</b><span>The Spotlight postcard is coming to ' + esc(S.region || "your area") + '. One business per category, and the waitlist gets first pick.</span><a class="btn btn-ghost" href="' + ROOT + 'advertise#waitlist" data-ol="postcard">Join the waitlist</a></li>']
       : b.postcard
       ? ['<li class="ol-step ol-done"><b>', 'On the postcard</b><span>You&rsquo;re on the current Spotlight postcard. Thank you!</span></li>']
-      : ['<li class="ol-step"><b>', 'Land in nearly 5,000 mailboxes</b><span data-ol-spots>One business per category on the shared postcard, from $300, with Premium free while it runs. Checking open spots&hellip;</span><a class="btn btn-ghost" href="' + ROOT + 'coverage-map" data-ol="postcard">See routes and spots</a></li>']);
+      : ['<li class="ol-step"><b>', 'Land in nearly 5,000 mailboxes</b><span data-ol-spots>One business per category on the shared postcard, from $175, with Premium free while it runs. Checking open spots&hellip;</span><a class="btn btn-ghost" href="' + ROOT + 'coverage-map" data-ol="postcard">See routes and spots</a></li>']);
     return '<ol class="ol-steps">' + steps.map(function (x, i) { return x[0] + (i + 1) + ". " + x[1]; }).join("") + '</ol>';
   }
 
@@ -90,7 +90,7 @@
       var sp = result.querySelector("[data-ol-spots]");
       if (sp) loadSpots(function (o) {
         var bits = ROUTES.filter(function (r) { return o[r[0]] != null; }).map(function (r) { return "<b>" + o[r[0]] + "</b> open on " + r[1]; });
-        if (bits.length) sp.innerHTML = "One business per category on the shared postcard, from $300, with Premium free while it runs. Right now: " + bits.join(" &middot; ") + ".";
+        if (bits.length) sp.innerHTML = "One business per category on the shared postcard, from $175, with Premium free while it runs. Right now: " + bits.join(" &middot; ") + ".";
       });
     }
 

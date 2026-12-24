@@ -87,7 +87,7 @@
       alt = '<a class="btn btn-ghost rp-ghost" href="coverage-map?from=stats" data-rp="postcard">Or get on the postcard</a>';
     } else {
       head = card && seen ? "Seen " + n(seen) + " " + pl(seen, "time", "times") + " online. One postcard reaches " + esc(card.homes) + "." : "Take your business to the mailbox.";
-      body = "Your ad on the shared Spotlight postcard, in every mailbox on the " + (card ? esc(card.name) : "route") + " route in a single day. One business per category, from $300, design and postage included." + (card ? " " + deadline + "." : "");
+      body = "Your ad on the shared Spotlight postcard, in every mailbox on the " + (card ? esc(card.name) : "route") + " route in a single day. One business per category, from $175, design and postage included." + (card ? " " + deadline + "." : "");
       cta = '<a class="btn" href="pricing?from=stats" data-rp="postcard">See open spots</a>';
       alt = '<a class="btn btn-ghost rp-ghost" href="coverage-map?from=stats" data-rp="map">See the routes</a>';
     }
