@@ -108,7 +108,10 @@
   #who a { color: var(--ink-2); }
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-    #detail { display: none; position: fixed; inset: 0; top: 0; max-height: none; border-radius: 0; border: 0; z-index: 10; padding: 16px; }
+    /* align-self: stretch (2026-12-27): the desktop rule's align-self: start made this fixed card only as tall as its
+       content in current Safari and Chrome, so on a phone it ran off the bottom of the screen (or of HQ's Leads frame)
+       and never scrolled: the Note box and Log it were out of reach. Stretched, it fills the screen and scrolls. */
+    #detail { display: none; position: fixed; inset: 0; top: 0; align-self: stretch; max-height: none; border-radius: 0; border: 0; z-index: 10; padding: 16px; }
     body.open #detail { display: block; }
     .back { display: inline-block; }
     .grid { grid-template-columns: 1fr; }
