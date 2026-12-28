@@ -347,6 +347,7 @@ a.ov-kpi:hover { border-color: #d6ccbf; transform: translateY(-1px); }
 
 /* ---------- Leads (embedded) ---------- */
 #leads-admin iframe { display: block; width: 100%; height: calc(100vh - 64px - 140px); min-height: 560px; border: 1px solid var(--hq-line); border-radius: var(--hq-r); background: #fff; box-shadow: var(--hq-shadow); }
+#leads-admin iframe.fit { min-height: 0; } /* phones: leads.html sets the height to fit its page (2026-12-27) */
 
 /* ---------- Toast ---------- */
 .hq-toast { position: fixed; left: 50%; bottom: 24px; z-index: 200; transform: translate(-50%, 20px); opacity: 0; padding: 12px 18px; border-radius: 12px; background: var(--hq-ink); color: #fff; font-size: 14px; font-weight: 500; box-shadow: var(--hq-shadow-lg); transition: opacity .2s, transform .2s; pointer-events: none; }

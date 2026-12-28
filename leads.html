@@ -116,6 +116,13 @@
     .back { display: inline-block; }
     .grid { grid-template-columns: 1fr; }
   }
+  /* In HQ on a phone (2026-12-27): one scroll, not two. This page posts its height and HQ grows its Leads frame to fit
+     (assets/admin-nav.js), so the frame never scrolls on its own; an open lead takes the list's place in the normal flow,
+     and only HQ's own page scrolls. Toasts show in HQ. html.hq-auto is set by the script below. */
+  html.hq-auto body { display: flow-root; }
+  html.hq-auto body.open header, html.hq-auto body.open #list { display: none; }
+  html.hq-auto #detail { position: static; inset: auto; max-height: none; overflow: visible; }
+  html.hq-auto #toast { display: none; }
 </style>
 </head>
 <body>
@@ -211,7 +218,36 @@ var FIELDS = [
 function g(r, k) { var i = H.indexOf(k); return i < 0 ? '' : (r.v[i] || ''); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
-function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ''; }, 2600); }
+function toast(msg, err) { if (hqAuto()) hqSend({ type: 'toast', msg: String(msg) }); var t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ''; }, 2600); }
+// ----- in HQ on a phone (2026-12-27; see "In HQ on a phone" in the styles) -----
+// Messages go only to HQ (moreviews.pro) or this site's own admin page; HQ checks they come from this frame.
+var HQ_ORIGINS = ['https://moreviews.pro', 'https://www.moreviews.pro', location.origin];
+var HQ_MQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+function inHq() { return window.parent !== window; }
+function hqAuto() { return inHq() && !!HQ_MQ && HQ_MQ.matches; }
+function hqSend(m) { if (!inHq()) return; m.cvsLeads = 1; HQ_ORIGINS.forEach(function (o) { try { window.parent.postMessage(m, o); } catch (e) {} }); }
+(function () {
+  if (!inHq() || !HQ_MQ) return;
+  var root = document.documentElement, lastH = 0, rowY = 0, wasOpen = false, payWasOpen = false;
+  function height() { if (!hqAuto() || !document.body) return; var h = Math.ceil(document.body.getBoundingClientRect().height); if (h && h !== lastH) { lastH = h; hqSend({ type: 'height', h: h }); } }
+  function mode() { root.classList.toggle('hq-auto', hqAuto()); lastH = 0; hqSend({ type: 'mode', auto: hqAuto() }); height(); }
+  function start() {
+    mode();
+    if (HQ_MQ.addEventListener) HQ_MQ.addEventListener('change', mode); else if (HQ_MQ.addListener) HQ_MQ.addListener(mode);
+    if (window.ResizeObserver) new ResizeObserver(height).observe(document.body);
+    window.addEventListener('load', height);
+    // Remember where the tapped row was, so Back returns there; opening a lead or Payment links scrolls HQ to the frame's top.
+    document.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('.row[data-row]'); if (r) rowY = r.getBoundingClientRect().top + window.scrollY; }, true);
+    new MutationObserver(function () {
+      height();
+      var open = document.body.classList.contains('open'), pay = !$('payPanel').hidden;
+      if (open !== wasOpen && hqAuto()) hqSend({ type: 'scroll', y: open ? 0 : rowY });
+      else if (pay && !payWasOpen && hqAuto()) hqSend({ type: 'scroll', y: 0 });
+      wasOpen = open; payWasOpen = pay;
+    }).observe(document.body, { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true });
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
 function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function addDays(n) { var d = new Date(TODAY + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
 // Sheets shows dates its own way (e.g. 10/29/2026); normalize to YYYY-MM-DD for comparing and for <input type=date>.

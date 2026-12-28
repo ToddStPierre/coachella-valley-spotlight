@@ -36,6 +36,19 @@ var HQ_SUB = window.HQ_PAGE && window.HQ_AREAS ? window.HQ_AREAS[window.HQ_SITE]
 
   // Leads: the Leads page in a frame, loaded the first time the section opens.
   var leads = document.createElement("div"); leads.id = "leads-admin"; out.before(leads);
+  // Leads on a phone (2026-12-27): leads.html posts its height and the frame grows to fit, so there's one scroll (this
+  // page's) instead of a scroll box inside a scrolling page. It also asks to scroll to a spot in the frame (opening a
+  // lead, Back) and hands its toasts here. Only messages from this frame's own page count.
+  window.addEventListener("message", function (e) {
+    var f = leads.querySelector("iframe"), d = e.data;
+    if (!f || e.source !== f.contentWindow || !d || d.cvsLeads !== 1) return;
+    try { if (e.origin !== new URL(f.src).origin) return; } catch (x) { return; }
+    var fit = f.classList.contains("fit");
+    if (d.type === "mode") { f.classList.toggle("fit", !!d.auto); if (!d.auto) f.style.height = ""; }
+    else if (d.type === "height" && fit) f.style.height = Math.max(240, Math.min(200000, +d.h || 0)) + "px";
+    else if (d.type === "scroll" && fit) window.scrollTo(0, Math.max(0, f.getBoundingClientRect().top + window.scrollY + Math.max(0, +d.y || 0) - 76));
+    else if (d.type === "toast" && fit && window.HQ && HQ.toast) HQ.toast(String(d.msg || "").slice(0, 300));
+  });
   var risk = wrap.querySelector("p.risk:last-of-type"); if (risk && !risk.id) risk.id = "st-risk";
 
   // ---- Build the shell ----
