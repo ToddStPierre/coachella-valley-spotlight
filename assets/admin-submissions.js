@@ -27,7 +27,10 @@
       (openPub === s.id ? pubForm(s) : "") + "</div>";
   }
   // ---- Publish as a listing, event or deal ----
-  var TOWNS = ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
+  // City menus (2026-12-28): the area's own towns from data/site.js (the Pass Area's four when HQ is on that area);
+  // the Coachella Valley's site.js has no towns, so it keeps this list.
+  var TOWNS = (window.SITE && window.SITE.towns && window.SITE.towns.length) ? window.SITE.towns.slice().sort()
+    : ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
   var EVENT_CATS = ["Community", "Music", "Theater", "Arts", "Family", "Nightlife", "Sports", "Outdoors"];
   var all = [], openPub = 0, pubKind = {};
   function dir() { return ((window.CVS && window.CVS.directory) || []).filter(function (b) { return !b.sample; }); }

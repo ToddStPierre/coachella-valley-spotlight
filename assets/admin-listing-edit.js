@@ -5,7 +5,10 @@
 (function () {
   var HQ = window.HQ; if (!HQ) return;
   var esc = HQ.esc;
-  var CITIES = ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
+  // City menu (2026-12-28): the area's own towns (data/site.js towns, e.g. the Pass Area's Banning, Beaumont, Calimesa
+  // and Cherry Valley when HQ is switched to that area). The Coachella Valley's site.js has no towns, so it keeps this list.
+  var VALLEY = ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
+  var CITIES = (window.SITE && window.SITE.towns && window.SITE.towns.length) ? window.SITE.towns.slice().sort() : VALLEY;
   function all() { return (window.CVS && window.CVS.directory) || []; }
   function uniq(key, filter) { var s = {}; all().forEach(function (b) { if (b[key] && (!filter || filter(b))) s[b[key]] = 1; }); return Object.keys(s).sort(); }
   // Types offered before any business uses them (also in admin-submissions.js).
@@ -26,7 +29,7 @@
     var isNew = !slug, b = isNew ? {} : all().filter(function (x) { return x.slug === slug; })[0];
     if (!b) { HQ.toast("That listing isn't in the directory file."); return; }
     var cats = uniq("category"), offer = b.offer || {};
-    if (isNew) b = { category: cats.indexOf("Home services") > -1 ? "Home services" : cats[0], city: "Palm Desert" };
+    if (isNew) b = { category: cats.indexOf("Home services") > -1 ? "Home services" : cats[0], city: CITIES.indexOf("Palm Desert") > -1 ? "Palm Desert" : CITIES[0] };
     var body =
       '<fieldset class="hq-fs"><legend>Advertising</legend><div class="hq-toggles">' +
         toggle("premium", "Premium listing", "Gold border, sits above Basic, shows about, hours, offer and photos. Turn on after they pay.", b.premium || b.featured) +

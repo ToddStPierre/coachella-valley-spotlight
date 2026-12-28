@@ -10,7 +10,9 @@
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var TOWNS = ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
+  // The area's towns from data/site.js (2026-12-28; the Pass Area site sets its own), else the valley's.
+  var TOWNS = (window.SITE && window.SITE.towns && window.SITE.towns.length) ? window.SITE.towns.slice()
+    : ["Bermuda Dunes", "Cathedral City", "Coachella", "Desert Hot Springs", "Indian Wells", "Indio", "La Quinta", "Palm Desert", "Palm Springs", "Rancho Mirage", "Thousand Palms"];
   // Site guides and pages. "k" is extra words people might type for them.
   var GUIDES = [
     ["This weekend", "this-weekend/", "weekend saturday sunday things to do tonight"],
